@@ -25,7 +25,7 @@ export default function Home() {
       <div className="wrap">
         <nav className="nav">
           <Logo size={34} />
-          <a className="btn btn-lime" href="#start" style={{ padding: "10px 18px" }}>Get started</a>
+          <a className="btn btn-lime" href="/dashboard" style={{ padding: "10px 18px" }}>Get started</a>
         </nav>
 
         <section className="hero">
@@ -33,7 +33,7 @@ export default function Home() {
           <h1 style={{ marginTop: 16 }}>Make Your <span>Prediction</span> Matter.</h1>
           <p>Challenge your friends, research with on-chain Smart Money data, and settle predictions on Solana.</p>
           <div className="row">
-            <a className="btn btn-lime" href="#start">Start Predicting</a>
+            <a className="btn btn-lime" href="/dashboard">Start Predicting</a>
             <a className="btn btn-ghost" href="#markets">Explore Markets</a>
           </div>
         </section>
