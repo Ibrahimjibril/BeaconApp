@@ -1,69 +1,103 @@
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
+
+const demo = [
+  { q: "Will SOL reach $200 before Jan 20?", yes: 62, p: 14, s: "28 SOL" },
+  { q: "Will BTC close above $100k this week?", yes: 48, p: 9, s: "11 SOL" },
+  { q: "Will JUP outperform BONK this month?", yes: 55, p: 21, s: "40 SOL" },
+];
+const steps = [
+  ["01", "Research", "See Smart Money activity before you predict."],
+  ["02", "Create", "Write a clear YES/NO prediction and stake SOL."],
+  ["03", "Challenge", "Share the link on WhatsApp or Telegram."],
+  ["04", "Resolve", "Funds sit in on-chain escrow until the result."],
+  ["05", "Earn", "Winners claim. No opponent? Claim your refund."],
+];
+const faq = [
+  ["What is BeaconApp?", "A social prediction network on Solana where you challenge friends and back your view with SOL."],
+  ["Do I need Phantom?", "No. You sign in with email and get an embedded wallet."],
+  ["How do refunds work?", "If nobody joins or the minimum is not reached, you claim your full stake back on-chain."],
+  ["What is Devnet?", "A Solana test network. Tokens have no real value. Safe for demos."],
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      <div className="wrap">
+        <nav className="nav">
+          <Logo size={34} />
+          <a className="btn btn-lime" href="#start" style={{ padding: "10px 18px" }}>Get started</a>
+        </nav>
+
+        <section className="hero">
+          <span className="tag">Solana Devnet</span>
+          <h1 style={{ marginTop: 16 }}>Make Your <span>Prediction</span> Matter.</h1>
+          <p>Challenge your friends, research with on-chain Smart Money data, and settle predictions on Solana.</p>
+          <div className="row">
+            <a className="btn btn-lime" href="#start">Start Predicting</a>
+            <a className="btn btn-ghost" href="#markets">Explore Markets</a>
+          </div>
+        </section>
+
+        <section className="section" id="markets">
+          <h2>Trending predictions</h2>
+          <div className="grid">
+            {demo.map((d) => (
+              <div className="card" key={d.q}>
+                <span className="tag">Illustrative demo</span>
+                <h3 style={{ marginTop: 12 }}>{d.q}</h3>
+                <div className="bar"><i style={{ width: d.yes + "%" }} /></div>
+                <div className="muted" style={{ fontSize: 14 }}>
+                  YES {d.yes}% · NO {100 - d.yes}% · {d.p} players · {d.s}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>How it works</h2>
+          <div className="grid">
+            {steps.map(([n, t, d]) => (
+              <div className="card" key={n}>
+                <div className="step">{n}</div>
+                <h3>{t}</h3>
+                <div className="muted">{d}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>Beacon Intelligence</h2>
+          <div className="card">
+            <p className="muted" style={{ margin: 0 }}>
+              Powered by Nansen. See Smart Money netflows, whale moves and token activity
+              before you create a prediction. Research first, predict smarter.
+            </p>
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>FAQ</h2>
+          {faq.map(([q, a]) => (
+            <details key={q}><summary>{q}</summary><p className="muted">{a}</p></details>
+          ))}
+        </section>
+
+        <section className="section" id="start">
+          <div className="cta">
+            <h2>Your Prediction. Your People. Your Proof.</h2>
+            <a className="btn btn-lime" href="#">Get started</a>
+          </div>
+        </section>
+
+        <footer>
+          <Logo size={28} />
+          <p className="muted" style={{ fontSize: 14 }}>
+            Built for the Solana Hackathon. Devnet only. Not financial advice.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        </footer>
+      </div>
+    </main>
   );
 }
