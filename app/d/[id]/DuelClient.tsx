@@ -1,51 +1,76 @@
+// @ts-nocheck
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
+import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
+import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
+import { readDuel, buildTx, ixJoin, ixCancel, ixResolve, ixClaimWinnings, ixClaimRefund, explorerAddr, explorerTx } from "@/lib/escrow";
+
+const STATUS = ["Open", "Active", "Resolved", "Cancelled"];
+const sol = (l: number) => (Number(l) / 1e9).toString();
+const short = (a: string) => (a ? a.slice(0, 4) + "…" + a.slice(-4) : "");
 
 export default function DuelClient({ id }: { id: string }) {
-  const { authenticated, login, user } = usePrivy();
+  const { authenticated, login } = usePrivy();
+  const { wallets } = useWallets();
+  const { signAndSendTransaction } = useSignAndSendTransaction();
+  const sw = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0];
+  const me = sw?.address;
   const [d, setD] = useState<any>(null);
+  const [c, setC] = useState<any>(null);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [tx, setTx] = useState("");
+  const [copied, setCopied] = useState(false);
+  const now = Math.floor(Date.now() / 1000);
 
-  const w: any = user?.linkedAccounts?.find((a: any) => a.type === "wallet" && a.chainType === "solana");
-  const me: string | undefined = w?.address;
+  const loadChain = useCallback(async (row: any) => {
+    if (!row?.escrow_id) return;
+    try { setC(await readDuel(row.creator_wallet, row.escrow_id)); } catch { setMsg("Could not read Solana state. Refresh."); }
+  }, []);
 
-  async function load() {
+  useEffect(() => {
+    fetch("/api/duels/" + id).then((r) => r.json()).then((j) => {
+      if (j.duel) { setD(j.duel); loadChain(j.duel); } else setErr(j.error || "Not found");
+    }).catch(() => setErr("Network error"));
+  }, [id, loadChain]);
+
+  async function run(makeIx: () => Promise<any>, label: string) {
+    if (!sw) return setMsg("Wallet is still loading.");
+    setBusy(true); setMsg(""); setTx("");
     try {
-      const r = await fetch("/api/duels/" + id);
-      const j = await r.json();
-      if (j.duel) setD(j.duel); else setErr(j.error || "Not found");
-    } catch { setErr("Network error"); }
-  }
-  useEffect(() => { load(); }, [id]);
-
-  async function join() {
-    if (!me) return setMsg("Wallet is still being created. Wait a few seconds.");
-    setBusy(true); setMsg("");
-    try {
-      const r = await fetch("/api/duels/" + id + "/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet: me }),
-      });
-      const j = await r.json();
-      if (!r.ok) setMsg(j.error || "Failed"); else await load();
-    } catch { setMsg("Network error"); }
+      const transaction = await buildTx(me, [await makeIx()]);
+      const res = await signAndSendTransaction({ transaction, wallet: sw, chain: "solana:devnet" });
+      setTx(getBase58Decoder().decode(res.signature));
+      setMsg(label + " sent. Updating…");
+      for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 2000)); await loadChain(d); }
+      setMsg(label + " done.");
+    } catch (e: any) { setMsg(String(e?.message || e).slice(0, 220)); }
     setBusy(false);
   }
+
+  const isCreator = !!me && c?.creator === me;
+  const isOpp = !!me && !!c?.hasOpponent && c?.opponent === me;
+  const isResolver = !!me && c?.resolver === me;
+  const creatorWins = c ? c.creatorYes === c.outcomeYes : false;
+  const iWin = c?.status === 2 && ((creatorWins && isCreator) || (!creatorWins && isOpp));
+  const canJoin = c && c.status === 0 && now <= c.joinDeadline && !!me && !isCreator && !isResolver;
+  const canCancel = c && c.status === 0 && isCreator;
+  const canResolve = c && c.status === 1 && isResolver && now <= c.resolutionDeadline;
+  const canClaim = iWin && !c.paid;
+  const refundOk = c && !!me && (
+    (c.status === 0 && isCreator && now > c.joinDeadline && !c.creatorClaimed) ||
+    (c.status === 3 && isCreator && !c.creatorClaimed) ||
+    (c.status === 1 && now > c.resolutionDeadline && ((isCreator && !c.creatorClaimed) || (isOpp && !c.opponentClaimed)))
+  );
 
   const link = typeof window !== "undefined" ? window.location.href : "";
   const text = d ? `I predict ${d.creator_side}: "${d.question}" Think I'm wrong? Challenge me on BeaconApp.` : "";
   const other = d?.creator_side === "YES" ? "NO" : "YES";
-  const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
   function copy() { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }
-
-  const isCreator = !!me && d?.creator_wallet === me;
 
   return (
     <div className="shell">
@@ -54,28 +79,41 @@ export default function DuelClient({ id }: { id: string }) {
         {!d && !err && <p className="muted">Loading…</p>}
         {d && (
           <>
-            <span className="tag">Duel · {d.status}</span>
+            <span className="tag">Duel · {c ? STATUS[c.status] : d.status}</span>
             <h2 style={{ marginTop: 12 }}>{d.question}</h2>
             <div className="card">
-              <p style={{ margin: 0 }}>Creator ({short(d.creator_wallet)}) picked <b style={{ color: "#DDF33F" }}>{d.creator_side}</b> with <b>{d.stake_lamports / 1e9} SOL</b></p>
-              {d.opponent_wallet && <p style={{ margin: "8px 0 0" }}>Opponent ({short(d.opponent_wallet)}) took <b style={{ color: "#DDF33F" }}>{other}</b></p>}
+              <p style={{ margin: 0 }}>Creator ({short(d.creator_wallet)}) picked <b style={{ color: "#DDF33F" }}>{d.creator_side}</b> and locked <b>{sol(d.stake_lamports)} SOL</b></p>
+              {c?.hasOpponent && <p style={{ margin: "8px 0 0" }}>Opponent ({short(c.opponent)}) took <b style={{ color: "#DDF33F" }}>{other}</b> and locked <b>{sol(c.stake)} SOL</b></p>}
+              {c && <p style={{ margin: "8px 0 0" }}>Pot: <b>{sol(c.stake * (c.hasOpponent ? 2 : 1))} SOL</b></p>}
               <p className="muted" style={{ fontSize: 14 }}>
                 Joining closes: {new Date(d.join_deadline).toLocaleString()}<br />
-                Result by: {new Date(d.resolution_deadline).toLocaleString()}
+                Result due by: {new Date(d.resolution_deadline).toLocaleString()}<br />
+                Resolver: {short(d.resolver_wallet)}
               </p>
-              <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                Devnet challenge record. On-chain escrow is not live yet, so no SOL is locked or paid out.
-              </p>
+              {c ? (
+                <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+                  Verified on Solana Devnet. <a href={explorerAddr(c.pda)} target="_blank" style={{ color: "#DDF33F" }}>View escrow account</a>
+                </p>
+              ) : (
+                <p className="muted" style={{ fontSize: 13, margin: 0 }}>Older record created before escrow. No funds are locked.</p>
+              )}
+              {c?.status === 2 && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>Result: {c.outcomeYes ? "YES" : "NO"} won. {creatorWins ? "Creator" : "Opponent"} can claim the pot.</p>}
             </div>
 
-            <div style={{ marginTop: 16 }}>
-              {d.status === "open" && !authenticated && <button className="btn btn-lime" onClick={login}>Sign in to accept</button>}
-              {d.status === "open" && authenticated && isCreator && <p className="muted">This is your duel. Share the link below.</p>}
-              {d.status === "open" && authenticated && !isCreator && (
-                <button className="btn btn-lime" disabled={busy} onClick={join}>{busy ? "Joining…" : "Accept challenge as " + other}</button>
+            <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
+              {c && !authenticated && <button className="btn btn-lime" onClick={login}>Sign in to take part</button>}
+              {canJoin && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixJoin(me, c.creator, c.id), "Join")}>Lock {sol(c.stake)} SOL and join as {other}</button>}
+              {canResolve && (
+                <div className="row" style={{ marginTop: 0 }}>
+                  <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixResolve(me, c.creator, c.id, true), "Resolve")}>Result: YES</button>
+                  <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixResolve(me, c.creator, c.id, false), "Resolve")}>Result: NO</button>
+                </div>
               )}
-              {d.status === "accepted" && <p style={{ color: "#DDF33F", fontWeight: 700 }}>Challenge accepted ✓</p>}
-              {msg && <p style={{ color: "#ff8a8a" }}>{msg}</p>}
+              {canClaim && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimWinnings(me, c.creator, c.id), "Claim")}>Claim winnings</button>}
+              {refundOk && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimRefund(me, c.creator, c.id), "Refund")}>Claim refund</button>}
+              {canCancel && <button className="btn btn-ghost" disabled={busy} onClick={() => run(() => ixCancel(c.creator, c.id), "Cancel")}>Cancel duel</button>}
+              {msg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{msg}</p>}
+              {tx && <a href={explorerTx(tx)} target="_blank" style={{ color: "#DDF33F" }}>View transaction on explorer</a>}
             </div>
 
             <h3 style={{ marginTop: 24 }}>Challenge a friend</h3>

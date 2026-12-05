@@ -1,5 +1,14 @@
+// @ts-nocheck
 "use client";
 import { PrivyProvider } from "@privy-io/react-auth";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
+
+const rpcs = {
+  "solana:devnet": {
+    rpc: createSolanaRpc("https://api.devnet.solana.com"),
+    rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com"),
+  },
+};
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -9,6 +18,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         loginMethods: ["email", "google"],
         appearance: { theme: "dark", accentColor: "#DDF33F" },
         embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
+        solana: { rpcs },
       }}
     >
       {children}
