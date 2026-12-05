@@ -108,7 +108,7 @@ export default function Dashboard() {
               <div className="bal">{bal === null ? "…" : bal.toFixed(3)} <small>SOL</small></div>
               <div className="addr">
                 <code>{address ? short(address) : "Creating wallet…"}</code>
-                <button className="mini" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+                <button className="mini" onClick={() => { if (address) { loadBalance(address); loadDuels(address); } }}>Refresh</button>
               </div>
               <div className="acts">
                 <button className="act p" onClick={() => { setModal("send"); setMsg(""); setTx(""); }}>{ico("M7 17 17 7M8 7h9v9")} Send</button>
