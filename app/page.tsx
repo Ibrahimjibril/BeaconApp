@@ -4,8 +4,8 @@ const steps = [
   ["01", "Research", "See what Smart Traders are buying and selling before you commit to a view.", "Live"],
   ["02", "Predict", "Write a clear YES/NO question, pick your side and set the terms.", "Live"],
   ["03", "Challenge", "Share a link on WhatsApp or Telegram. Friends join with just an email.", "Live"],
-  ["04", "Settle", "A neutral resolver reports the result and funds move on-chain.", "In development"],
-  ["05", "Prove", "Your record of right and wrong calls stays attached to you.", "Planned"],
+  ["04", "Settle", "A neutral resolver reports the result and funds move on-chain.", "Live"],
+  ["05", "Prove", "Your record of right and wrong calls stays attached to you.", "Live"],
 ];
 
 const features = [
@@ -13,15 +13,15 @@ const features = [
   ["Beacon Intelligence", "Smart Money netflow for Solana tokens with a plain Bullish, Bearish or Mixed read, labelled Live or Cached.", "Live"],
   ["Challenge links", "Every prediction gets a link built for group chats. Friends accept in a few taps.", "Live"],
   ["Server-side validation", "Stakes, deadlines and wallets are checked on the server. API keys never reach your browser.", "Live"],
-  ["On-chain escrow", "An Anchor program with PDA custody, refunds and no double claims. Written and building, deployment pending.", "In development"],
-  ["Oracle resolution", "Price-based predictions resolved from a verifiable source such as Pyth.", "Planned"],
+  ["On-chain escrow", "Stakes are locked in a Solana program on Devnet with PDA custody, refunds and no double claims. Every step has a transaction you can verify.", "Live"],
+  ["Neutral resolver", "A third person you choose reports the result, and the program pays the winner. The resolver can never be you or your opponent.", "Live"],
 ];
 
 const faq = [
   ["What is BeaconApp?", "A social prediction app on Solana. You research a token, write a YES/NO prediction, and challenge friends with a shareable link."],
   ["Do I need Phantom or any wallet?", "No. You sign in with your email and BeaconApp creates an embedded Solana wallet for you."],
   ["Is real money involved?", "No. BeaconApp runs on Solana Devnet, a test network. Test SOL has no monetary value."],
-  ["How will escrow and refunds work?", "The escrow program is designed so both stakes sit in a program-controlled account. If nobody joins before the deadline, the creator can claim a full refund. If no result is reported in time, both sides can reclaim their stake. Today duels are challenge records and no funds are locked."],
+  ["How do escrow and refunds work?", "Both stakes are locked in a program-controlled account on Solana Devnet. If nobody joins before the deadline, the creator can claim a full refund. If the result is not reported in time, both sides can reclaim their stake. The winner claims the pot after the resolver reports the result."],
   ["Where does the research data come from?", "Smart Money flow data comes from the Nansen API and is fetched on the server. Signals are derived only from that data and are not financial advice."],
   ["What is Devnet?", "A public Solana test network used to try apps safely before real funds are involved."],
 ];
