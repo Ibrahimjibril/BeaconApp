@@ -15,7 +15,7 @@ export default function Page() {
           <span className="tag">Powered by Nansen API</span>
           <h2 style={{ marginTop: 12 }}>Beacon Intelligence</h2>
           <div className="empty">
-            <div className="ico">📊</div>
+            
             <p className="muted">Sign in to see Smart Money research.</p>
             <button className="btn btn-lime" onClick={login}>Sign in</button>
           </div>

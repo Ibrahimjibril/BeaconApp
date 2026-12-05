@@ -38,7 +38,6 @@ export default function Home() {
             <a href="#how">How it works</a>
             <a href="#intel">Intelligence</a>
             <a href="#why">Why BeaconApp</a>
-            <a href="#status">Roadmap</a>
             <a href="#faq">FAQ</a>
           </nav>
           <a className="btn btn-lime" style={{ padding: "10px 18px" }} href="/dashboard">Get started</a>
@@ -139,18 +138,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section" id="status">
-          <span className="eyebrow">Roadmap</span>
-          <h2 className="big">Honest about where we are.</h2>
-          <div className="card">
-            <div className="sig"><span>Email login and embedded wallet</span><span className="chip c-live">Live</span></div>
-            <div className="sig"><span>Nansen research and signals</span><span className="chip c-live">Live</span></div>
-            <div className="sig"><span>Create, share and accept duels</span><span className="chip c-live">Live</span></div>
-            <div className="sig"><span>On-chain escrow and refunds</span><span className="chip c-dev">In development</span></div>
-            <div className="sig"><span>Oracle-based resolution</span><span className="chip c-plan">Planned</span></div>
-            <div className="sig" style={{ borderBottom: 0 }}><span>Group pools, profiles, leaderboards</span><span className="chip c-plan">Planned</span></div>
-          </div>
-        </section>
 
         <section className="section" id="faq">
           <span className="eyebrow">FAQ</span>
@@ -173,7 +160,6 @@ export default function Home() {
           <div className="links-f">
             <a href="#how">How it works</a>
             <a href="#intel">Intelligence</a>
-            <a href="#status">Roadmap</a>
             <a href="#faq">FAQ</a>
             <a href="https://github.com/Ibrahimjibril/BeaconApp" target="_blank">GitHub</a>
           </div>

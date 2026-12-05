@@ -50,7 +50,7 @@ export default function DuelClient({ id }: { id: string }) {
   return (
     <div className="shell">
       <main className="wrap section">
-        {err && <div className="empty"><div className="ico">⚠️</div><p style={{ color: "#ff8a8a" }}>{err}</p><Link className="btn btn-ghost" href="/dashboard">Home</Link></div>}
+        {err && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p><Link className="btn btn-ghost" href="/dashboard">Home</Link></div>}
         {!d && !err && <p className="muted">Loading…</p>}
         {d && (
           <>

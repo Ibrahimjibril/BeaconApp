@@ -92,3 +92,5 @@ summary { cursor: pointer; font-weight: 600; }
 .cmp .h { font-weight: 800; background: var(--burgundy); }
 .big { font-size: clamp(30px, 7vw, 48px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 16px; }
 .links-f { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; margin: 14px 0; }
+.bottomnav a .i { display: flex; line-height: 0; }
+.bottomnav a svg { display: block; }

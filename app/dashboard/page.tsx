@@ -67,7 +67,7 @@ export default function Dashboard() {
           <>
             <div className="hello">
               <span className="tag">Solana Devnet</span>
-              <h1>Welcome, {name} 👋</h1>
+              <h1>Welcome, {name}</h1>
               <p className="muted" style={{ margin: 0 }}>Research. Predict. Prove it.</p>
             </div>
 
@@ -99,7 +99,7 @@ export default function Dashboard() {
 
             <h2 style={{ fontSize: 22 }}>Recent activity</h2>
             <div className="empty">
-              <div className="ico">💡</div>
+              
               <h3 style={{ margin: "8px 0 4px" }}>No predictions yet</h3>
               <p className="muted" style={{ margin: "0 0 14px" }}>Create your first duel or research a token first.</p>
               <div className="row" style={{ justifyContent: "center", marginTop: 0 }}>

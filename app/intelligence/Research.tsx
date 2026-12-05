@@ -78,7 +78,7 @@ export default function Research() {
         )}
 
         {loading && <div className="empty"><p className="muted">Loading Smart Money data…</p></div>}
-        {err && <div className="empty"><div className="ico">⚠️</div><p style={{ color: "#ff8a8a" }}>{err}</p></div>}
+        {err && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p></div>}
         {!loading && !err && list.length === 0 && <div className="empty"><p className="muted">No tokens match.</p></div>}
 
         <div className="grid">

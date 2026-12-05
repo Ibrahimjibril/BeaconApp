@@ -47,11 +47,5 @@ Never commit keys. Server secrets are used only in API routes.
 
 Smart Money data is provided by the Nansen API (Powered by Nansen API). Signals are research aids, not financial advice.
 
-## Roadmap
-
-1. Deploy the escrow to Devnet with an sBPF-compatible toolchain
-2. Oracle-based resolution (Pyth)
-3. Group pools and public market discovery
-4. Profiles, reputation and leaderboards
 
 Devnet only. Not financial advice.
