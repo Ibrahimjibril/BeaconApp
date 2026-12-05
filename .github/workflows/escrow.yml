@@ -34,7 +34,8 @@ jobs:
           URL="${RPC:-https://api.devnet.solana.com}"
           echo "$DEPLOYER" > deployer.json
           solana balance --keypair deployer.json --url "$URL"
-          solana program deploy escrow/target/deploy/beacon_duel.so --program-id escrow/target/deploy/beacon_duel-keypair.json --keypair deployer.json --url "$URL" --use-rpc --max-sign-attempts 30
+          solana program close --buffers --keypair deployer.json --url "$URL" || true
+          solana program deploy escrow/target/deploy/beacon_duel.so --program-id escrow/target/deploy/beacon_duel-keypair.json --keypair deployer.json --url "$URL" --use-rpc --max-sign-attempts 60
           echo "PROGRAM ID: $PROGRAM_ID"
           echo "### Program ID: $PROGRAM_ID" >> $GITHUB_STEP_SUMMARY
           rm -f deployer.json
