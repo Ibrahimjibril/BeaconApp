@@ -1,0 +1,40 @@
+name: Deploy escrow to Devnet
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Agave 4.3.0
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.3.0/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> $GITHUB_PATH
+      - name: Check tools
+        run: |
+          solana --version
+          cargo build-sbf --version
+      - name: Create program id
+        working-directory: escrow
+        run: |
+          mkdir -p target/deploy
+          solana-keygen new --no-bip39-passphrase --silent --outfile target/deploy/beacon_duel-keypair.json
+          PK=$(solana-keygen pubkey target/deploy/beacon_duel-keypair.json)
+          echo "PROGRAM_ID=$PK" >> $GITHUB_ENV
+          sed -i -E "s/declare_id!\(\"[A-Za-z0-9]+\"\)/declare_id!(\"$PK\")/" src/lib.rs
+          grep -n "declare_id" src/lib.rs
+      - name: Build SBPF v3
+        working-directory: escrow
+        run: cargo build-sbf --arch v3
+      - name: Deploy
+        env:
+          DEPLOYER: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+          RPC: ${{ secrets.DEVNET_RPC_URL }}
+        run: |
+          URL="${RPC:-https://api.devnet.solana.com}"
+          echo "$DEPLOYER" > deployer.json
+          solana balance --keypair deployer.json --url "$URL"
+          solana program deploy escrow/target/deploy/beacon_duel.so --program-id escrow/target/deploy/beacon_duel-keypair.json --keypair deployer.json --url "$URL" --use-rpc --max-sign-attempts 30
+          echo "PROGRAM ID: $PROGRAM_ID"
+          echo "### Program ID: $PROGRAM_ID" >> $GITHUB_STEP_SUMMARY
+          rm -f deployer.json

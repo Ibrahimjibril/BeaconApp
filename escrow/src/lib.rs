@@ -45,7 +45,7 @@ pub mod beacon_duel {
 
         transfer(
             CpiContext::new(
-                ctx.accounts.system_program.to_account_info(),
+                ctx.accounts.system_program.key(),
                 Transfer {
                     from: ctx.accounts.creator.to_account_info(),
                     to: ctx.accounts.duel.to_account_info(),
@@ -70,7 +70,7 @@ pub mod beacon_duel {
 
         transfer(
             CpiContext::new(
-                ctx.accounts.system_program.to_account_info(),
+                ctx.accounts.system_program.key(),
                 Transfer {
                     from: ctx.accounts.joiner.to_account_info(),
                     to: ctx.accounts.duel.to_account_info(),
