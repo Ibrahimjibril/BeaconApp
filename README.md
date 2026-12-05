@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="public/brand/beacon-icon.svg" width="96" alt="BeaconApp logo" />
+</p>
 
-## Getting Started
+<h1 align="center">BeaconApp</h1>
+<p align="center"><b>Make Your Prediction Matter.</b><br/>Research with Nansen Smart Money data, challenge friends, settle on Solana.</p>
 
-First, run the development server:
+## What it is
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+BeaconApp is a social prediction app on Solana Devnet. You research a token with Nansen Smart Money flow data, write a clear YES/NO prediction, and send a challenge link to a friend on WhatsApp or Telegram. Friends sign in with just an email, with no wallet extension or seed phrase.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What works today
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Email sign-in with an embedded Solana wallet (Privy) and live Devnet SOL balance
+- Beacon Intelligence: Nansen Smart Money netflow for Solana tokens (24h, 7d, 30d), a Bullish, Bearish or Mixed read derived only from that data, and a Live or Cached label. The API key stays server-side and responses are cached for 10 minutes
+- Predict on this: one tap from a token to a pre-filled prediction
+- Create a duel: question, side, stake, join deadline and resolution window, validated on the server and stored in Supabase
+- Share and accept: shareable duel link (WhatsApp, Telegram, copy) and an opponent can sign in and accept
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Not live yet
 
-## Learn More
+- **On-chain escrow.** An Anchor program is written (create, join, cancel, resolve, claim winnings, claim refund, PDA custody, deadline checks, double-claim protection) and builds, but Devnet deployment is blocked by an sBPF version mismatch. No SOL is locked or paid out. Duels are challenge records, and the UI says so.
+- Oracle-based resolution (planned: Pyth)
+- Group pools, profiles, leaderboards
 
-To learn more about Next.js, take a look at the following resources:
+## Tech stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js (App Router, TypeScript), Privy, Supabase (PostgreSQL), Nansen API, Anchor (Rust), Vercel.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Run locally
 
-## Deploy on Vercel
+    git clone https://github.com/Ibrahimjibril/BeaconApp.git
+    cd BeaconApp
+    npm install
+    npm run dev
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Create a .env.local file with these variables:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+    NEXT_PUBLIC_PRIVY_APP_ID=
+    NANSEN_API_KEY=
+    SUPABASE_URL=
+    SUPABASE_SERVICE_ROLE_KEY=
+
+Never commit keys. Server secrets are used only in API routes.
+
+## Data attribution
+
+Smart Money data is provided by the Nansen API (Powered by Nansen API). Signals are research aids, not financial advice.
+
+## Roadmap
+
+1. Deploy the escrow to Devnet with an sBPF-compatible toolchain
+2. Oracle-based resolution (Pyth)
+3. Group pools and public market discovery
+4. Profiles, reputation and leaderboards
+
+Devnet only. Not financial advice.

@@ -70,3 +70,25 @@ summary { cursor: pointer; font-weight: 600; }
 .bottomnav a .i { font-size: 20px; }
 .bottomnav a.on { color: var(--lime); font-weight: 700; }
 .bottomnav a.plus { background: var(--lime); color: var(--wine); border-radius: 16px; font-weight: 800; }
+
+/* Landing */
+.nav2 { position: sticky; top: 0; z-index: 30; background: rgba(24,12,16,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.nav2 .in { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; }
+.links { display: none; gap: 24px; font-size: 15px; color: var(--muted); }
+@media (min-width: 800px) { .links { display: flex; } }
+.eyebrow { display: inline-block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--lime); font-weight: 700; margin-bottom: 10px; }
+.lead { color: var(--muted); font-size: 18px; max-width: 600px; }
+.split { display: grid; gap: 32px; align-items: center; }
+@media (min-width: 860px) { .split { grid-template-columns: 1.1fr .9fr; } }
+.phone { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+.c-live { background: rgba(221,243,63,.15); color: var(--lime); }
+.c-dev { background: rgba(247,235,221,.12); color: var(--cream); }
+.c-plan { border: 1px solid var(--line); color: var(--muted); }
+.trust { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 14px; padding: 16px 0; margin-top: 28px; border-top: 1px solid var(--line); }
+.sig { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border-radius: 18px; overflow: hidden; }
+.cmp > div { background: var(--card); padding: 14px; font-size: 14px; }
+.cmp .h { font-weight: 800; background: var(--burgundy); }
+.big { font-size: clamp(30px, 7vw, 48px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 16px; }
+.links-f { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; margin: 14px 0; }
