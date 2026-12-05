@@ -111,3 +111,11 @@ export async function buildTx(feePayer, instructions) {
     (tx) => new Uint8Array(getTransactionEncoder().encode(tx))
   );
 }
+
+export async function ixTransfer(from, to, lamports) {
+  return {
+    programAddress: address(SYS),
+    accounts: [{ address: address(from), role: 3 }, { address: address(to), role: 1 }],
+    data: concat(new Uint8Array([2, 0, 0, 0]), u64(lamports)),
+  };
+}

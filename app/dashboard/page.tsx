@@ -1,45 +1,83 @@
+// @ts-nocheck
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
+import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
+import { getBase58Decoder } from "@solana/kit";
 import { Logo } from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
+import NetworkSwitch from "@/components/NetworkSwitch";
+import { buildTx, ixTransfer, explorerTx } from "@/lib/escrow";
+
+const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
+const short = (a: string) => (a ? a.slice(0, 6) + "…" + a.slice(-6) : "");
 
 export default function Dashboard() {
-  const { ready, authenticated, login, logout, user } = usePrivy();
+  const { ready, authenticated, login, user } = usePrivy();
+  const { wallets } = useWallets();
+  const { signAndSendTransaction } = useSignAndSendTransaction();
+  const sw = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0];
+  const address = sw?.address;
+  const acct: any = user?.linkedAccounts?.find((a: any) => a.type === "email" || a.type === "google_oauth");
+  const name = (acct?.address || acct?.email || "Predictor").split("@")[0];
   const [bal, setBal] = useState<number | null>(null);
-  const [err, setErr] = useState("");
+  const [duels, setDuels] = useState<any[]>([]);
+  const [modal, setModal] = useState<string | null>(null);
+  const [to, setTo] = useState("");
+  const [amt, setAmt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [tx, setTx] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const wallet: any = user?.linkedAccounts?.find(
-    (a: any) => a.type === "wallet" && a.chainType === "solana"
-  );
-  const address: string | undefined = wallet?.address;
-  const email: any = user?.linkedAccounts?.find((a: any) => a.type === "email");
-  const name = email?.address ? email.address.split("@")[0] : "Predictor";
-
-  async function loadBalance(addr: string) {
+  const loadBalance = useCallback(async (a: string) => {
     try {
-      setErr("");
-      const r = await fetch("https://api.devnet.solana.com", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [addr] }),
-      });
+      const r = await fetch("https://api.devnet.solana.com", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [a] }) });
       const j = await r.json();
-      setBal(j.result.value / 1_000_000_000);
-    } catch {
-      setErr("Could not load balance. Try again.");
-    }
-  }
+      setBal(j.result.value / 1e9);
+    } catch {}
+  }, []);
 
-  useEffect(() => { if (address) loadBalance(address); }, [address]);
+  const loadDuels = useCallback(async (a: string) => {
+    try {
+      let list = (await (await fetch("/api/duels?wallet=" + a)).json()).duels || [];
+      const live = list.filter((d: any) => d.status === "open" || d.status === "active").slice(0, 10);
+      if (live.length) {
+        await Promise.all(live.map((d: any) => fetch("/api/duels/" + d.id + "/sync", { method: "POST" }).catch(() => {})));
+        list = (await (await fetch("/api/duels?wallet=" + a)).json()).duels || [];
+      }
+      setDuels(list);
+    } catch {}
+  }, []);
 
-  function copy() {
-    if (!address) return;
-    navigator.clipboard.writeText(address);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  useEffect(() => { if (address) { loadBalance(address); loadDuels(address); } }, [address, loadBalance, loadDuels]);
+
+  const active = duels.filter((d) => d.status === "open" || d.status === "active").length;
+  const joined = duels.filter((d) => d.opponent_wallet === address).length;
+  const resolved = duels.filter((d) => d.status === "resolved");
+  const won = resolved.filter((d) => { const cw = d.creator_side === d.outcome; return d.creator_wallet === address ? cw : !cw; }).length;
+  const rate = resolved.length ? Math.round((won / resolved.length) * 100) + "%" : "—";
+
+  function copy() { if (!address) return; navigator.clipboard.writeText(address); setCopied(true); setTimeout(() => setCopied(false), 1500); }
+
+  async function send() {
+    setMsg(""); setTx("");
+    const a = Number(amt);
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to.trim())) return setMsg("Enter a valid Solana address.");
+    if (!(a > 0)) return setMsg("Enter an amount.");
+    if (bal !== null && a > bal - 0.001) return setMsg("Amount exceeds your available balance.");
+    if (!sw) return setMsg("Wallet is still loading.");
+    setBusy(true);
+    try {
+      const transaction = await buildTx(address, [await ixTransfer(address, to.trim(), Math.round(a * 1e9))]);
+      const res = await signAndSendTransaction({ transaction, wallet: sw, chain: "solana:devnet" });
+      setTx(getBase58Decoder().decode(res.signature));
+      setMsg("Sent.");
+      setTo(""); setAmt("");
+      setTimeout(() => loadBalance(address), 3500);
+    } catch (e: any) { setMsg(String(e?.message || e).slice(0, 200)); }
+    setBusy(false);
   }
 
   if (ready && !authenticated) {
@@ -55,61 +93,87 @@ export default function Dashboard() {
     );
   }
 
+  const ico = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+
   return (
     <div className="shell">
       <main className="wrap">
-        <div className="topbar">
-          <Link href="/"><Logo size={30} /></Link>
-          {authenticated && <button className="mini" onClick={logout}>Logout</button>}
-        </div>
+        <div className="topbar"><Link href="/"><Logo size={30} /></Link><NetworkSwitch /></div>
 
         {!ready ? <p className="muted">Loading…</p> : (
           <>
-            <div className="hello">
-              <span className="tag">Solana Devnet</span>
-              <h1>Welcome, {name}</h1>
-              <p className="muted" style={{ margin: 0 }}>Research. Predict. Prove it.</p>
+            <p className="muted" style={{ margin: "6px 0 0" }}>Welcome back, {name}</p>
+            <div className="walletcard">
+              <div className="lbl">Total balance</div>
+              <div className="bal">{bal === null ? "…" : bal.toFixed(3)} <small>SOL</small></div>
+              <div className="addr">
+                <code>{address ? short(address) : "Creating wallet…"}</code>
+                <button className="mini" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+              </div>
+              <div className="acts">
+                <button className="act p" onClick={() => { setModal("send"); setMsg(""); setTx(""); }}>{ico("M7 17 17 7M8 7h9v9")} Send</button>
+                <button className="act" onClick={() => setModal("receive")}>{ico("M17 7 7 17M16 17H7V8")} Receive</button>
+              </div>
             </div>
 
-            <div className="hero-card">
-              <h2>Start a prediction</h2>
-              <p>Challenge a friend with a clear YES/NO question.</p>
-              <Link href="/create" className="btn btn-lime">Create prediction</Link>
+            <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
+              <Link href="/create" className="btn btn-lime" style={{ textAlign: "center" }}>Create prediction</Link>
+              <Link href="/intelligence" className="btn btn-ghost" style={{ textAlign: "center" }}>Research</Link>
             </div>
 
             <div className="stats">
-              <div className="stat"><b>{bal === null ? "…" : bal.toFixed(3)}</b><span>SOL balance</span></div>
-              <div className="stat"><b>0</b><span>Active predictions</span></div>
-              <div className="stat"><b>0</b><span>Joined</span></div>
-              <div className="stat"><b>—</b><span>Accuracy</span></div>
-            </div>
-            {err && <p style={{ color: "#ff8a8a" }}>{err}</p>}
-
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h3>Your wallet</h3>
-              <div className="addr">
-                <code>{address ? address.slice(0, 6) + "…" + address.slice(-6) : "Creating wallet…"}</code>
-                <button className="mini" onClick={copy}>{copied ? "Copied ✓" : "Copy"}</button>
-              </div>
-              <div className="row" style={{ marginTop: 12 }}>
-                {address && <button className="mini" onClick={() => loadBalance(address)}>Refresh</button>}
-                <a className="mini" href="https://faucet.solana.com" target="_blank">Get Devnet SOL</a>
-              </div>
+              <div className="stat"><b>{active}</b><span>Active</span></div>
+              <div className="stat"><b>{joined}</b><span>Joined</span></div>
+              <div className="stat"><b>{won}</b><span>Won</span></div>
+              <div className="stat"><b>{rate}</b><span>Win rate</span></div>
             </div>
 
-            <h2 style={{ fontSize: 22 }}>Recent activity</h2>
-            <div className="empty">
-              
-              <h3 style={{ margin: "8px 0 4px" }}>No predictions yet</h3>
-              <p className="muted" style={{ margin: "0 0 14px" }}>Create your first duel or research a token first.</p>
-              <div className="row" style={{ justifyContent: "center", marginTop: 0 }}>
+            <h2 style={{ fontSize: 20, margin: "20px 0 4px" }}>Your duels</h2>
+            {duels.length === 0 ? (
+              <div className="empty">
+                <h3 style={{ margin: "0 0 4px" }}>No duels yet</h3>
+                <p className="muted" style={{ margin: "0 0 14px" }}>Research a token, then challenge a friend.</p>
                 <Link href="/create" className="btn btn-lime">Create</Link>
-                <Link href="/intelligence" className="btn btn-ghost">Research</Link>
               </div>
-            </div>
+            ) : (
+              <div>
+                {duels.slice(0, 6).map((d) => (
+                  <Link href={"/d/" + d.id} className="item" key={d.id}>
+                    <div><b>{d.question}</b><span className="muted" style={{ fontSize: 13 }}>{d.creator_wallet === address ? "You picked " + d.creator_side : "You took " + (d.creator_side === "YES" ? "NO" : "YES")} · {d.stake_lamports / 1e9} SOL</span></div>
+                    <span className="chip c-dev">{d.status}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </>
         )}
       </main>
+
+      {modal && (
+        <div className="modal-bg" onClick={() => setModal(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            {modal === "send" ? (
+              <div style={{ display: "grid", gap: 12 }}>
+                <h3 style={{ margin: 0 }}>Send SOL</h3>
+                <input style={field} placeholder="Recipient address" value={to} onChange={(e) => setTo(e.target.value)} />
+                <input style={field} placeholder="Amount (SOL)" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} />
+                <p className="muted" style={{ fontSize: 13, margin: 0 }}>Available: {bal === null ? "…" : bal.toFixed(3)} SOL on Solana Devnet</p>
+                {msg && <p style={{ margin: 0, color: msg === "Sent." ? "#DDF33F" : "#ff8a8a", wordBreak: "break-word" }}>{msg}</p>}
+                {tx && <a href={explorerTx(tx)} target="_blank" style={{ color: "#DDF33F" }}>View transaction</a>}
+                <button className="btn btn-lime" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send"}</button>
+              </div>
+            ) : (
+              <div style={{ display: "grid", gap: 12 }}>
+                <h3 style={{ margin: 0 }}>Receive SOL</h3>
+                <p className="muted" style={{ margin: 0, fontSize: 14 }}>Your Solana Devnet address:</p>
+                <code style={{ wordBreak: "break-all", fontSize: 14, background: "var(--wine)", padding: 14, borderRadius: 14 }}>{address}</code>
+                <button className="btn btn-lime" onClick={copy}>{copied ? "Copied" : "Copy address"}</button>
+                <p className="muted" style={{ fontSize: 12, margin: 0 }}>Send Solana Devnet SOL only. Test funds: <a href="https://faucet.solana.com" target="_blank" style={{ color: "#DDF33F" }}>faucet.solana.com</a></p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <BottomNav active="Home" />
     </div>
   );

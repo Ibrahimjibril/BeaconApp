@@ -94,3 +94,21 @@ summary { cursor: pointer; font-weight: 600; }
 .links-f { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; margin: 14px 0; }
 .bottomnav a .i { display: flex; line-height: 0; }
 .bottomnav a svg { display: block; }
+
+/* Dashboard v2 */
+.walletcard { background: linear-gradient(160deg, #7a1230, #650F25 60%, #4a0b1b); border-radius: 26px; padding: 22px; margin: 12px 0 16px; border: 1px solid rgba(247,235,221,.12); }
+.walletcard .lbl { font-size: 13px; color: rgba(247,235,221,.7); letter-spacing: .06em; text-transform: uppercase; }
+.walletcard .bal { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; margin: 6px 0 4px; }
+.walletcard .bal small { font-size: 18px; font-weight: 600; color: rgba(247,235,221,.75); }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.act { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 16px; font-weight: 700; font-size: 15px; border: 1px solid rgba(247,235,221,.25); background: rgba(24,12,16,.35); color: var(--cream); }
+.act.p { background: var(--lime); color: var(--wine); border-color: var(--lime); }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 520px; background: var(--card); border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--line); }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.item b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62vw; }
+.netbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--cream); font-size: 13px; font-weight: 700; }
+.netmenu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px; z-index: 40; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.netitem { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 12px; font-size: 15px; width: 100%; background: transparent; color: var(--cream); text-align: left; }
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--lime); display: inline-block; }
+.avatar { width: 64px; height: 64px; border-radius: 99px; background: var(--burgundy); color: var(--lime); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; }

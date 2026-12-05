@@ -40,3 +40,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not save duel. " + (e.message ?? "") }, { status: 500 });
   }
 }
+
+export async function GET(req: Request) {
+  const w = new URL(req.url).searchParams.get("wallet") ?? "";
+  if (!WALLET.test(w)) return NextResponse.json({ duels: [] });
+  const { data } = await getDb()
+    .from("duels")
+    .select("id,question,creator_wallet,opponent_wallet,creator_side,stake_lamports,status,outcome,created_at")
+    .or(`creator_wallet.eq.${w},opponent_wallet.eq.${w}`)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  return NextResponse.json({ duels: data ?? [] });
+}

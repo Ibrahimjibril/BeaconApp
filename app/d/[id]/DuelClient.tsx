@@ -47,7 +47,7 @@ export default function DuelClient({ id }: { id: string }) {
       setTx(getBase58Decoder().decode(res.signature));
       setMsg(label + " sent. Updating…");
       for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 2000)); await loadChain(d); }
-      setMsg(label + " done.");
+      fetch("/api/duels/" + id + "/sync", { method: "POST" }).catch(() => {}); setMsg(label + " done.");
     } catch (e: any) { setMsg(String(e?.message || e).slice(0, 220)); }
     setBusy(false);
   }

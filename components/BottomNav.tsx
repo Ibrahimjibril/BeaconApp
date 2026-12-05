@@ -15,7 +15,7 @@ const items = [
   { href: "/explore", t: "Explore" },
   { href: "/create", t: "Create", plus: true },
   { href: "/intelligence", t: "Research" },
-  { href: "/dashboard", t: "Profile" },
+  { href: "/profile", t: "Profile" },
 ];
 
 export default function BottomNav({ active = "Home" }: { active?: string }) {
