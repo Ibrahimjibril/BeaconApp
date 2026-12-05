@@ -3,7 +3,7 @@ import Reveal from "@/components/Reveal";
 import Tilt from "@/components/Tilt";
 
 // Set READY to true only after one full duel works on the live site
-const READY = false;
+const READY = true;
 const S = READY ? "Live" : "In testing";
 
 const D = {
