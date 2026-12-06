@@ -42,7 +42,14 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 | Beacon Intelligence (Nansen Smart Money data) | Live |
 | Create, join and cancel duels with escrow | Deployed on Devnet |
 | Referee result, claim winnings, claim refund | Deployed on Devnet |
-| Public Explore and private links | Live |
+| Public Explore and unlisted links | Live |
+| Beacon Pulse (live counts and trending open duels) | Live |
+| Smart Money alerts (derived from Nansen net flow) | Live |
+| AI explanation (needs `ANTHROPIC_API_KEY` on the server) | Live when configured |
+| Wallet: escrow summary and transaction history | Live |
+| Group predictions | Soon |
+| Invite-only predictions | Soon |
+| Automatic price resolution (Pyth) | Soon |
 | Win record on Profile | Live |
 | USDC and USDT stakes | Soon |
 | Mainnet | Soon |
@@ -157,6 +164,8 @@ Create a `.env.local` file:
 | `SUPABASE_URL` | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service key (server only). |
 | `DEVNET_RPC_URL` | Optional. A Devnet RPC URL to avoid public rate limits. |
+| `ANTHROPIC_API_KEY` | Optional. Enables AI explanations (server only). |
+| `AI_MODEL` | Optional. Overrides the default AI model. |
 
 In the Privy dashboard, enable email login and Solana embedded wallets, and add your app's domain to the allowed origins.
 
@@ -185,13 +194,16 @@ Row Level Security is on with no public policies. All reads and writes go throug
 - The Nansen key and the Supabase service key are used only in server routes.
 - The database has Row Level Security enabled with no public policies.
 - The server checks the escrow account on Solana before saving a duel.
-- **Private** duels are hidden from Explore. They are unlisted, not password protected: anyone with the link can open the page.
+- **Unlisted** duels are never returned by listing endpoints (Explore, Pulse, wallet lookups). They can be opened only through their random link: anyone who has the link can open the page, and the escrow program cannot restrict who joins. Invite-only access is not available yet.
 - If you find a security issue, please contact the maintainer through GitHub before disclosing it publicly.
 
 ## Known limitations
 
 - Devnet only. Test funds have no value.
 - SOL only. USDC and USDT are not available yet.
+- Head-to-head duels only. Group predictions are not available yet.
+- Results are reported by a referee. Automatic price resolution (Pyth) is not available yet.
+- AI explanations are generated from the Nansen data shown and are not financial advice.
 - The escrow program is unaudited and upgradeable.
 - The referee is trusted to report honestly. There is no automatic price oracle yet.
 - Nansen data is cached for up to 10 minutes.

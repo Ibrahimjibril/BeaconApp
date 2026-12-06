@@ -3,6 +3,8 @@ import { getDb } from "@/lib/supabase";
 import { readDuel } from "@/lib/escrow";
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const UUID = /^[0-9a-f-]{36}$/i;
+const COLS = "id,question,creator_wallet,opponent_wallet,creator_side,stake_lamports,status,outcome,is_public,escrow_id,created_at";
 
 export async function POST(req: Request) {
   let b: any;
@@ -42,14 +44,22 @@ export async function POST(req: Request) {
   }
 }
 
+// Listing returns PUBLIC duels only. Unlisted duels are returned only when the
+// caller supplies the duel's random id AND the wallet is a participant.
 export async function GET(req: Request) {
-  const w = new URL(req.url).searchParams.get("wallet") ?? "";
+  const sp = new URL(req.url).searchParams;
+  const w = sp.get("wallet") ?? "";
   if (!WALLET.test(w)) return NextResponse.json({ duels: [] });
-  const { data } = await getDb()
-    .from("duels")
-    .select("id,question,creator_wallet,opponent_wallet,creator_side,stake_lamports,status,outcome,created_at")
-    .or(`creator_wallet.eq.${w},opponent_wallet.eq.${w}`)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  return NextResponse.json({ duels: data ?? [] });
+  const ids = (sp.get("ids") ?? "").split(",").filter((x) => UUID.test(x)).slice(0, 50);
+  const who = "creator_wallet.eq." + w + ",opponent_wallet.eq." + w;
+  const db = getDb();
+  const a = await db.from("duels").select(COLS).eq("is_public", true).or(who).order("created_at", { ascending: false }).limit(50);
+  let rows: any[] = a.data ?? [];
+  if (ids.length) {
+    const b = await db.from("duels").select(COLS).in("id", ids).or(who);
+    const seen = new Set(rows.map((r) => r.id));
+    rows = rows.concat((b.data ?? []).filter((r: any) => !seen.has(r.id)));
+  }
+  rows.sort((x, y) => (y.created_at > x.created_at ? 1 : -1));
+  return NextResponse.json({ duels: rows });
 }

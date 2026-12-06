@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import Pulse from "@/components/Pulse";
 
 const left = (t: string) => {
   const s = Math.max(0, Math.floor((new Date(t).getTime() - Date.now()) / 1000));
@@ -19,7 +20,9 @@ export default function Explore() {
     <div className="shell">
       <main className="wrap section">
         <h2 style={{ margin: "0 0 4px" }}>Explore</h2>
-        <p className="muted" style={{ margin: "0 0 12px" }}>Open public predictions you can join.</p>
+        <Pulse />
+        <h3 style={{ margin: "0 0 4px" }}>Open predictions</h3>
+        <p className="muted" style={{ margin: "0 0 12px" }}>Public predictions you can join.</p>
         {list === null && <Loader />}
         {list && list.length === 0 && (
           <div className="empty"><h3 style={{ margin: "0 0 4px" }}>Nothing open right now</h3><p className="muted">Be the first to create one.</p><Link href="/create" className="btn btn-lime">Create</Link></div>

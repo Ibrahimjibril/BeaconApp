@@ -8,6 +8,7 @@ import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
+import { remember } from "@/lib/mine";
 
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -76,7 +77,7 @@ export default function Create() {
       const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, wallet: sw.address, escrowId: id.toString(), signature: sig, isPublic }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Failed");
-      setDone({ id: j.id, q, side, st, isPublic });
+      remember(j.id); setDone({ id: j.id, q, side, st, isPublic });
     } catch (e) {
       setErr(String(e?.message || e).slice(0, 240));
     }
@@ -107,9 +108,9 @@ export default function Create() {
         <div className="row" style={{ marginTop: 0 }}>
           <span className="chip c-live">You: {done.side}</span>
           <span className="chip c-dev">{done.st} SOL locked</span>
-          <span className="chip c-plan">{done.isPublic ? "Public" : "Private"}</span>
+          <span className="chip c-plan">{done.isPublic ? "Public" : "Unlisted"}</span>
         </div>
-        {!done.isPublic && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Private: hidden from Explore. Only people with your link can open it.</p>}
+        {!done.isPublic && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Unlisted: hidden from Explore. Only people with your link can open it.</p>}
       </div>
       <h3 style={{ margin: "20px 0 10px" }}>Share your challenge</h3>
       <div className="acts">
@@ -155,9 +156,9 @@ export default function Create() {
         <h4>3 · Who can see it</h4>
         <div className="seg">
           <button className={isPublic ? "on" : ""} onClick={() => setIsPublic(true)}>Public</button>
-          <button className={!isPublic ? "on" : ""} onClick={() => setIsPublic(false)}>Private</button>
+          <button className={!isPublic ? "on" : ""} onClick={() => setIsPublic(false)}>Unlisted</button>
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{isPublic ? "Listed in Explore. Anyone can join." : "Hidden from Explore. Only people with your link can open it."}</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{isPublic ? "Listed in Explore. Anyone can join." : "Unlisted: not shown in Explore or anywhere else. Only people with your link can open it. Invite-only is coming soon."}</p>
       </div>
 
       <div className="pcard">

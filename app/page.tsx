@@ -37,6 +37,9 @@ const features = [
   ["On-chain escrow", "Both stakes are locked in a Solana program with refunds and no double claims.", D.lock, S],
   ["Neutral resolver", "A third person you choose reports the result. It can never be you or your opponent.", D.scale, S],
   ["Win record", "Your wins, losses and win rate are counted from duels settled on Solana.", D.trophy, S],
+  ["Group predictions", "Pools with many players, minimum and maximum limits and proportional payouts.", D.link, "Soon"],
+  ["Price oracle resolution", "Automatic results for price predictions from a verifiable feed such as Pyth.", D.chart, "Soon"],
+  ["Invite-only access", "Predictions restricted to the people you invite.", D.lock, "Soon"],
 ];
 
 const trust = [
@@ -53,6 +56,7 @@ const faq = [
   ["Is real money involved?", "No. BeaconApp runs on Solana Devnet, a test network. Test SOL has no monetary value."],
   ["How do escrow and refunds work?", "Both stakes are locked in a program-controlled account on Solana Devnet. If nobody joins before the deadline, the creator can claim a full refund. If the result is not reported in time, both sides can reclaim their stake. The winner claims the pot after the resolver reports the result."],
   ["Which tokens can I use?", "SOL today. USDC and USDT support is coming soon."],
+  ["Can I make group or invite-only predictions?", "Not yet. Today a prediction is a head-to-head duel, either Public or Unlisted. Group pools, invite-only access and automatic price resolution are coming soon."],
   ["Where does the research data come from?", "Smart Money flow data comes from the Nansen API and is fetched on the server. Signals are derived only from that data and are not financial advice."],
   ["What is Devnet?", "A public Solana test network used to try apps safely before real funds are involved."],
 ];

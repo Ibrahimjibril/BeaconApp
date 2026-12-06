@@ -9,6 +9,8 @@ import { Logo } from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
 import NetworkSwitch from "@/components/NetworkSwitch";
 import Loader from "@/components/Loader";
+import { duelsUrl } from "@/lib/mine";
+import WalletExtras from "@/components/WalletExtras";
 import { buildTx, ixTransfer, explorerTx } from "@/lib/escrow";
 
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
@@ -41,11 +43,11 @@ export default function Dashboard() {
 
   const loadDuels = useCallback(async (a: string) => {
     try {
-      let list = (await (await fetch("/api/duels?wallet=" + a)).json()).duels || [];
+      let list = (await (await fetch(duelsUrl(a))).json()).duels || [];
       const live = list.filter((d: any) => d.status === "open" || d.status === "active").slice(0, 10);
       if (live.length) {
         await Promise.all(live.map((d: any) => fetch("/api/duels/" + d.id + "/sync", { method: "POST" }).catch(() => {})));
-        list = (await (await fetch("/api/duels?wallet=" + a)).json()).duels || [];
+        list = (await (await fetch(duelsUrl(a))).json()).duels || [];
       }
       setDuels(list);
     } catch {}
@@ -122,6 +124,8 @@ export default function Dashboard() {
                 <button className="act" onClick={() => setModal("receive")}>{ico("M17 7 7 17M16 17H7V8")} Receive</button>
               </div>
             </div>
+
+            <WalletExtras address={address} duels={duels} />
 
             <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <Link href="/create" className="btn btn-lime" style={{ textAlign: "center" }}>Create prediction</Link>

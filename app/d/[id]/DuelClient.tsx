@@ -7,6 +7,7 @@ import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/sola
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import { remember } from "@/lib/mine";
 import { readDuel, buildTx, ixJoin, ixCancel, ixResolve, ixClaimWinnings, ixClaimRefund, explorerAddr, explorerTx } from "@/lib/escrow";
 
 const STATUS = ["Open", "Active", "Resolved", "Cancelled"];
@@ -67,6 +68,8 @@ export default function DuelClient({ id }: { id: string }) {
     (c.status === 3 && isCreator && !c.creatorClaimed) ||
     (c.status === 1 && now > c.resolutionDeadline && ((isCreator && !c.creatorClaimed) || (isOpp && !c.opponentClaimed)))
   );
+
+  useEffect(() => { if (c && me && (c.creator === me || c.opponent === me)) remember(id); }, [c, me, id]);
 
   const link = typeof window !== "undefined" ? window.location.href : "";
   const text = d ? `I predict ${d.creator_side}: "${d.question}" Think I'm wrong? Challenge me on BeaconApp.` : "";

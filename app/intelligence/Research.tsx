@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import Alerts from "@/components/Alerts";
+import AiBox from "@/components/AiBox";
 
 const compact = (n) => { const a = Math.abs(n); return a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0); };
 const signed = (n) => (typeof n !== "number" ? "n/a" : (n < 0 ? "-" : "+") + "$" + compact(n));
@@ -78,6 +80,7 @@ export default function Research() {
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token (e.g. JUP)" style={{ width: "100%", margin: "14px 0", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 }} />
         {meta && <p className="muted" style={{ fontSize: 13 }}>{meta.cached ? (meta.stale ? "Cached (stale)" : "Cached") : "Live"} · updated {new Date(meta.at).toLocaleTimeString()}</p>}
+        <Alerts rows={rows} meta={meta} onOpen={open} />
         {loading && <Loader />}
         {err && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p></div>}
         {!loading && !err && list.length === 0 && <div className="empty"><p className="muted">No tokens match.</p></div>}
@@ -142,6 +145,7 @@ export default function Research() {
                 <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>{hist.cached ? "Cached" : "Live"} · daily snapshots from Nansen. The latest day can still change.</p>
               </div>
             )}
+            <AiBox key={sel.token_address} address={sel.token_address} />
             <a className="muted" style={{ display: "block", marginTop: 16, fontSize: 13, textDecoration: "underline" }} target="_blank" href={"https://explorer.solana.com/address/" + sel.token_address}>Token address on Solana Explorer</a>
             <p className="muted" style={{ fontSize: 12 }}>Research aid only. Not financial advice.</p>
           </div>

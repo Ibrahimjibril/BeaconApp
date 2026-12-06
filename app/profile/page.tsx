@@ -7,6 +7,7 @@ import { useWallets } from "@privy-io/react-auth/solana";
 import BottomNav from "@/components/BottomNav";
 import NetworkSwitch from "@/components/NetworkSwitch";
 import { explorerAddr } from "@/lib/escrow";
+import { duelsUrl } from "@/lib/mine";
 
 export default function Profile() {
   const { ready, authenticated, login, logout, user } = usePrivy();
@@ -20,7 +21,7 @@ export default function Profile() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (address) fetch("/api/duels?wallet=" + address).then((r) => r.json()).then((j) => setDuels(j.duels || [])).catch(() => {});
+    if (address) fetch(duelsUrl(address)).then((r) => r.json()).then((j) => setDuels(j.duels || [])).catch(() => {});
   }, [address]);
 
   const resolved = duels.filter((d) => d.status === "resolved");
