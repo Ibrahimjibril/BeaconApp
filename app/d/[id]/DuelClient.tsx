@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { getBase58Decoder } from "@solana/kit";
-&
+import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import { readDuel, buildTx, ixJoin, ixCancel, ixResolve, ixClaimWinnings, ixClaimRefund, explorerAddr, explorerTx } from "@/lib/escrow";
 

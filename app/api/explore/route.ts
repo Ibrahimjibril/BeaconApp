@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  new URL(req.url);
   const { data } = await getDb()
     .from("duels")
     .select("id,question,creator_side,stake_lamports,join_deadline,created_at")

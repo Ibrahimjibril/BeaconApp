@@ -1,6 +1,6 @@
 "use client";
 import { usePrivy } from "@privy-io/react-auth";
-&
+import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import Research from "./Research";
 

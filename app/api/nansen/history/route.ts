@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const dynamic = "force-dynamic";
 const URL_ = "https://api.nansen.ai/api/v1/smart-money/historical-holdings";
 const TTL = 10 * 60 * 1000;
 const cache = new Map<string, { t: number; data: any[] }>();
