@@ -20,18 +20,18 @@
 
 BeaconApp is a social prediction app on Solana. You research a token with Smart Money data, write a clear YES/NO prediction, lock a stake in an on-chain escrow, and send a challenge link to a friend on WhatsApp, Telegram or X.
 
-Your friend signs in with just an email (no wallet extension, no seed phrase), takes the other side, and a neutral referee reports the result. The winner claims the pot.
+Your friend signs in with just an email (no wallet extension, no seed phrase), takes the other side, and the result is decided automatically from the Pyth price at the end time. The winner claims the pot.
 
 BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary value.
 
 ## How it works
 
 1. **Research.** Open a token in Beacon Intelligence and see what Smart Traders are buying and selling.
-2. **Predict.** Write a YES/NO question, choose your side, set your stake, name a referee, and choose Public or Private.
+2. **Predict.** Pick an asset (SOL, BTC or ETH), a price condition and an end time, choose your side, set your stake, and choose Public or Unlisted.
 3. **Lock.** Your stake moves into the escrow program. BeaconApp servers never hold it.
 4. **Challenge.** Share the link. Your friend signs in and locks an equal stake on the opposite side.
-5. **Settle.** The referee reports YES or NO before the deadline. The winner claims the whole pot.
-6. **Refund.** If nobody joins in time, or the referee does not report in time, stakes can be reclaimed.
+5. **Settle.** After the end time, the BeaconApp resolver reads the Pyth price, records YES or NO on-chain, and the winner claims the whole pot.
+6. **Refund.** If nobody joins in time, or no result is recorded in time, stakes can be reclaimed.
 
 ## Status at a glance
 
@@ -41,15 +41,14 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 | Wallet balance, Send and Receive (Devnet) | Live |
 | Beacon Intelligence (Nansen Smart Money data) | Live |
 | Create, join and cancel duels with escrow | Deployed on Devnet |
-| Referee result, claim winnings, claim refund | Deployed on Devnet |
+| Automatic price result (Pyth), claim winnings, claim refund | Deployed on Devnet |
 | Public Explore and unlisted links | Live |
 | Beacon Pulse (live counts and trending open duels) | Live |
 | Smart Money alerts (derived from Nansen net flow) | Live |
-| AI explanation (needs `ANTHROPIC_API_KEY` on the server) | Live when configured |
 | Wallet: escrow summary and transaction history | Live |
 | Group predictions | Soon |
 | Invite-only predictions | Soon |
-| Automatic price resolution (Pyth) | Soon |
+| On-chain oracle verification | Soon |
 | Win record on Profile | Live |
 | USDC and USDT stakes | Soon |
 | Mainnet | Soon |
@@ -60,9 +59,9 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 - **Email sign-in with an embedded Solana wallet** (Privy). No extension and no seed phrase.
 - **Wallet:** balance, Send, Receive and copy address on Solana Devnet.
 - **Beacon Intelligence:** Smart Money net flows and a 14-day holdings history for Solana tokens, with a plain Bullish, Bearish or Mixed read.
-- **Create a prediction:** question, side, stake, Public or Private, referee and timing.
+- **Create a prediction:** asset, price condition, end time, side, stake and Public or Unlisted.
 - **Share:** one tap to X, WhatsApp, Telegram, or copy the link.
-- **Duel page:** join, report the result (referee), claim winnings, claim refund, cancel. Every action links to a transaction on Solana Explorer.
+- **Duel page:** join, see the automatic result, claim winnings, claim refund, cancel. Every action links to a transaction on Solana Explorer.
 - **Explore:** open public duels that anyone can join.
 - **Profile:** settled, won, lost and win rate, counted from duels settled on Solana.
 - **Stake token:** SOL today. USDC and USDT are marked Soon.
@@ -93,10 +92,10 @@ flowchart LR
 
 | Instruction | Who calls it | What it does |
 | --- | --- | --- |
-| `create_duel` | Creator | Creates the duel account and locks the creator's stake. The referee must not be the creator. |
-| `join_duel` | Opponent | Locks an equal stake before the join deadline. The creator and the referee cannot join. One opponent only. |
+| `create_duel` | Creator | Creates the duel account and locks the creator's stake. The resolver must not be the creator. |
+| `join_duel` | Opponent | Locks an equal stake before the join deadline. The creator and the resolver cannot join. One opponent only. |
 | `cancel_duel` | Creator | Cancels the duel while nobody has joined. |
-| `resolve_duel` | Referee | Reports YES or NO while the duel is active and before the result deadline. |
+| `resolve_duel` | Resolver (BeaconApp bot) | Records YES or NO while the duel is active and before the result deadline. The bot computes it from the Pyth price. |
 | `claim_winnings` | Winner | Pays the whole pot to the winner, once. |
 | `claim_refund` | Creator or opponent | Returns your own stake when a refund condition is met. |
 
@@ -104,7 +103,7 @@ flowchart LR
 
 - Nobody joined and the join deadline has passed: the creator can claim a full refund.
 - The creator cancelled while the duel was open: the creator can claim a full refund.
-- The duel is active but the referee did not report before the result deadline: both sides can claim their own stake.
+- The duel is active but no result was recorded before the result deadline: both sides can claim their own stake.
 
 **Safety properties**
 
@@ -117,7 +116,8 @@ flowchart LR
 **Know before you use it**
 
 - The program is **unaudited** and **upgradeable** (the deployer wallet is the upgrade authority). It is a Devnet test release.
-- The referee is **trusted to report honestly**. The program stops the referee from being a party and from taking funds, but it cannot check real-world outcomes.
+- Results are submitted by the **BeaconApp resolver bot**, computed from Pyth prices and shown with the price and time used. The escrow program does not verify the oracle itself, so the resolver is trusted to submit the computed result. It cannot take funds. On-chain oracle verification is planned.
+- The result is recorded when someone opens the duel after the end time. If it is not recorded within 24 hours, both sides can reclaim their stake.
 - Each duel account keeps a small rent deposit (about 0.002 SOL) that is not reclaimed yet.
 - The app limits stakes to 0.01 to 5 SOL. The program itself only requires a non-zero stake.
 
@@ -134,13 +134,13 @@ Responses are cached on the server for 10 minutes and labelled **Live** or **Cac
 
 ## Try it in 5 minutes
 
-You need three accounts (three emails): **A** creator, **B** opponent, **C** referee.
+You need two accounts (two emails): **A** creator and **B** opponent.
 
-1. Sign in as A, B and C. On each Dashboard, copy the wallet address.
-2. Get Devnet SOL for A and B (and a little for C) from [faucet.solana.com](https://faucet.solana.com) (choose Devnet).
-3. As **A**, open Create, paste C's address as referee, choose the 5 minute join window and the 10 minute result window, then lock the stake.
+1. Sign in as A and B.
+2. Get Devnet SOL for A and B from [faucet.solana.com](https://faucet.solana.com) (choose Devnet).
+3. As **A**, open Create, choose an asset, a price condition, the 5 minute join window and the 10 minute check time, then lock the stake.
 4. As **B**, open A's link and join.
-5. As **C**, open the link and report YES or NO.
+5. After the check time, open the duel. The result is recorded automatically.
 6. The winner taps **Claim winnings**.
 7. Refund test: as A, create another duel and let nobody join. After the join window, tap **Claim refund**.
 
@@ -164,15 +164,17 @@ Create a `.env.local` file:
 | `SUPABASE_URL` | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service key (server only). |
 | `DEVNET_RPC_URL` | Optional. A Devnet RPC URL to avoid public rate limits. |
-| `ANTHROPIC_API_KEY` | Optional. Enables AI explanations (server only). |
-| `AI_MODEL` | Optional. Overrides the default AI model. |
+| `NEXT_PUBLIC_RESOLVER_ADDRESS` | Public address of the resolver wallet. |
+| `RESOLVER_SECRET_KEY` | Resolver wallet secret key as a JSON array (server only). |
+| `PYTH_API_KEY` | Optional. Pyth API key if your price source requires one. |
+| `PYTH_BASE_URL` | Optional. Overrides the Pyth Hermes base URL. |
 
 In the Privy dashboard, enable email login and Solana embedded wallets, and add your app's domain to the allowed origins.
 
 Create the table in the Supabase SQL editor:
 
 ```sql
-create table duels (id uuid primary key default gen_random_uuid(), question text not null, creator_wallet text not null, creator_side text not null check (creator_side in ('YES','NO')), stake_lamports bigint not null check (stake_lamports > 0), join_deadline timestamptz not null, resolution_deadline timestamptz not null, status text not null default 'open', opponent_wallet text, escrow_id text, resolver_wallet text, pda text, create_sig text, is_public boolean not null default true, outcome text, created_at timestamptz not null default now());
+create table duels (id uuid primary key default gen_random_uuid(), question text not null, creator_wallet text not null, creator_side text not null check (creator_side in ('YES','NO')), stake_lamports bigint not null check (stake_lamports > 0), join_deadline timestamptz not null, resolution_deadline timestamptz not null, status text not null default 'open', opponent_wallet text, escrow_id text, resolver_wallet text, pda text, create_sig text, is_public boolean not null default true, outcome text, asset text, direction text, target_price double precision, end_at timestamptz, start_price double precision, resolved_price double precision, resolved_at timestamptz, resolve_sig text, created_at timestamptz not null default now());
 alter table duels enable row level security;
 create unique index duels_escrow_uq on duels (creator_wallet, escrow_id);
 ```
@@ -202,10 +204,9 @@ Row Level Security is on with no public policies. All reads and writes go throug
 - Devnet only. Test funds have no value.
 - SOL only. USDC and USDT are not available yet.
 - Head-to-head duels only. Group predictions are not available yet.
-- Results are reported by a referee. Automatic price resolution (Pyth) is not available yet.
-- AI explanations are generated from the Nansen data shown and are not financial advice.
+- Price predictions cover SOL, BTC and ETH only.
 - The escrow program is unaudited and upgradeable.
-- The referee is trusted to report honestly. There is no automatic price oracle yet.
+- Results come from the BeaconApp resolver using Pyth prices. On-chain oracle verification is not available yet.
 - Nansen data is cached for up to 10 minutes.
 - The free public Devnet RPC can be rate limited. If Refresh fails, try again.
 

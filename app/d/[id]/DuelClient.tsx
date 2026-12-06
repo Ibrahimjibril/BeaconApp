@@ -40,6 +40,22 @@ export default function DuelClient({ id }: { id: string }) {
     }).catch(() => setErr("Network error"));
   }, [id, loadChain]);
 
+  const [rmsg, setRmsg] = useState("");
+  async function checkResult() {
+    setRmsg("Checking the price…");
+    try {
+      const r = await fetch("/api/duels/" + id + "/resolve", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) setRmsg(j.error || "Could not check yet."); else setRmsg("Result: " + j.outcome + (j.price ? " (price $" + Number(j.price).toFixed(2) + ")" : ""));
+      const rr = await fetch("/api/duels/" + id); const jj = await rr.json();
+      if (jj.duel) { setD(jj.duel); await loadChain(jj.duel); }
+    } catch { setRmsg("Network error. Try again."); }
+  }
+  useEffect(() => {
+    const t = Math.floor(Date.now() / 1000);
+    if (d?.asset && c && c.status === 1 && t >= Math.floor(new Date(d.end_at).getTime() / 1000) + 15 && t <= c.resolutionDeadline) checkResult();
+  }, [d?.id, c?.status]);
+
   async function run(makeIx: () => Promise<any>, label: string) {
     if (!sw) return setMsg("Wallet is still loading.");
     setBusy(true); setMsg(""); setTx("");
@@ -91,8 +107,8 @@ export default function DuelClient({ id }: { id: string }) {
               {c && <p style={{ margin: "8px 0 0" }}>Pot: <b>{sol(c.stake * (c.hasOpponent ? 2 : 1))} SOL</b></p>}
               <p className="muted" style={{ fontSize: 14 }}>
                 Joining closes: {new Date(d.join_deadline).toLocaleString()}<br />
-                Result due by: {new Date(d.resolution_deadline).toLocaleString()}<br />
-                Resolver: {short(d.resolver_wallet)}
+                {d.asset ? "Result recorded by: " : "Result due by: "}{new Date(d.resolution_deadline).toLocaleString()}<br />
+                {d.asset ? <>Price checked at: {new Date(d.end_at).toLocaleString()} (Pyth)</> : <>Resolver: {short(d.resolver_wallet)}</>}
               </p>
               {c ? (
                 <p className="muted" style={{ fontSize: 13, margin: 0 }}>
@@ -101,7 +117,7 @@ export default function DuelClient({ id }: { id: string }) {
               ) : (
                 <p className="muted" style={{ fontSize: 13, margin: 0 }}>Older record created before escrow. No funds are locked.</p>
               )}
-              {c?.status === 2 && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>Result: {c.outcomeYes ? "YES" : "NO"} won. {creatorWins ? "Creator" : "Opponent"} can claim the pot.</p>}
+              {c?.status === 2 && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>Result: {c.outcomeYes ? "YES" : "NO"} won. {creatorWins ? "Creator" : "Opponent"} can claim the pot.{d.resolved_price ? " Price at the end time: $" + Number(d.resolved_price).toFixed(2) + " (Pyth)." : ""}</p>}
             </div>
 
             <div style={{ marginTop: 16, display: "grid", gap: 10 }}>
@@ -116,6 +132,8 @@ export default function DuelClient({ id }: { id: string }) {
               {canClaim && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimWinnings(me, c.creator, c.id), "Claim")}>Claim winnings</button>}
               {refundOk && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimRefund(me, c.creator, c.id), "Refund")}>Claim refund</button>}
               {canCancel && <button className="btn btn-ghost" disabled={busy} onClick={() => run(() => ixCancel(c.creator, c.id), "Cancel")}>Cancel duel</button>}
+              {d.asset && c && c.status === 1 && <button className="btn btn-ghost" onClick={checkResult}>Check result now</button>}
+              {rmsg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{rmsg}</p>}
               {msg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{msg}</p>}
               {tx && <a href={explorerTx(tx)} target="_blank" style={{ color: "#DDF33F" }}>View transaction on explorer</a>}
             </div>

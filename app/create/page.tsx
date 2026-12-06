@@ -10,21 +10,27 @@ import Loader from "@/components/Loader";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
 import { remember } from "@/lib/mine";
 
+const RESOLVER = process.env.NEXT_PUBLIC_RESOLVER_ADDRESS || "";
+const ASSETS = ["SOL", "BTC", "ETH"];
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const TEMPLATES = ["Will SOL trade higher in 7 days than it does today?", "Will BTC close higher this week than last week?", "Will SOL outperform ETH this month?"];
+const round = (p: number) => (p >= 100 ? Math.round(p) : Math.round(p * 100) / 100);
 
 export default function Create() {
   const { ready, authenticated, login } = usePrivy();
   const { wallets } = useWallets();
   const { signAndSendTransaction } = useSignAndSendTransaction();
   const sw = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0];
-  const [question, setQuestion] = useState("");
+  const [asset, setAsset] = useState("SOL");
+  const [dir, setDir] = useState("above");
+  const [target, setTarget] = useState("");
+  const [price, setPrice] = useState<any>(null);
+  const [perr, setPerr] = useState("");
+  const [note, setNote] = useState("");
   const [side, setSide] = useState("YES");
   const [stake, setStake] = useState("0.1");
   const [joinM, setJoinM] = useState("60");
-  const [resM, setResM] = useState("1440");
-  const [resolver, setResolver] = useState("");
+  const [checkM, setCheckM] = useState("1440");
   const [isPublic, setIsPublic] = useState(true);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
@@ -34,9 +40,17 @@ export default function Create() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) setQuestion(q);
+    const a = new URLSearchParams(window.location.search).get("asset");
+    if (a && ASSETS.includes(a.toUpperCase())) setAsset(a.toUpperCase());
+    else if (a) setNote("Automatic results cover SOL, BTC and ETH for now. Pick one of them.");
   }, []);
+
+  useEffect(() => {
+    setPrice(null); setPerr("");
+    fetch("/api/price?asset=" + asset, { cache: "no-store" }).then((r) => r.json()).then((j) => {
+      if (j.error) setPerr(j.error); else { setPrice(j); setTarget(String(round(j.price))); }
+    }).catch(() => setPerr("Price source unavailable"));
+  }, [asset]);
 
   useEffect(() => {
     if (!sw?.address) return;
@@ -44,28 +58,23 @@ export default function Create() {
       .then((j) => { if (typeof j.sol === "number") setBal(j.sol); }).catch(() => {});
   }, [sw?.address]);
 
-  async function pasteRef() {
-    try { setResolver((await navigator.clipboard.readText()).trim()); } catch { setErr("Your browser blocked paste. Paste manually."); }
-  }
-
   async function submit() {
     setErr("");
     if (!sw) return setErr("Wallet is still being created. Wait a few seconds.");
-    const q = question.trim();
-    const st = Number(stake);
-    const rs = resolver.trim();
-    if (q.length < 10) return setErr("Write a clear question (10+ characters).");
+    if (!RESOLVER) return setErr("The resolver is not configured.");
+    if (!price) return setErr("The price feed is unavailable right now. Try again in a minute.");
+    const st = Number(stake), tp = Number(target);
+    if (!(tp > 0)) return setErr("Enter a target price.");
     if (!(st >= 0.01 && st <= 5)) return setErr("Stake must be between 0.01 and 5 SOL.");
     if (bal !== null && st > bal - 0.01) return setErr("Not enough SOL. You have " + bal.toFixed(3) + " SOL (a little is kept for fees).");
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rs)) return setErr("Enter your referee's wallet address.");
-    if (rs === sw.address) return setErr("The referee must be someone other than you.");
     setBusy(true);
     try {
       const id = BigInt(Date.now()) * BigInt(1000) + BigInt(Math.floor(Math.random() * 1000));
       const joinDeadline = Math.floor(Date.now() / 1000) + Number(joinM) * 60;
-      const resolutionDeadline = joinDeadline + Number(resM) * 60;
+      const endAt = joinDeadline + Number(checkM) * 60;
+      const resolutionDeadline = endAt + 1440 * 60;
       setStep("Confirm in your wallet…");
-      const ix = await ixCreate({ creator: sw.address, id, stake: BigInt(Math.round(st * 1e9)), creatorYes: side === "YES", joinDeadline, resolutionDeadline, resolver: rs });
+      const ix = await ixCreate({ creator: sw.address, id, stake: BigInt(Math.round(st * 1e9)), creatorYes: side === "YES", joinDeadline, resolutionDeadline, resolver: RESOLVER });
       const transaction = await buildTx(sw.address, [ix]);
       const res = await signAndSendTransaction({ transaction, wallet: sw, chain: "solana:devnet" });
       const sig = getBase58Decoder().decode(res.signature);
@@ -74,10 +83,11 @@ export default function Create() {
       for (let i = 0; i < 12 && !ok; i++) { await sleep(2000); ok = !!(await readDuel(sw.address, id.toString()).catch(() => null)); }
       if (!ok) throw new Error("Sent but not confirmed yet. Check the transaction: " + sig);
       setStep("Saving…");
-      const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, wallet: sw.address, escrowId: id.toString(), signature: sig, isPublic }) });
+      const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: sw.address, escrowId: id.toString(), signature: sig, asset, direction: dir, targetPrice: tp, endAt, isPublic }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Failed");
-      remember(j.id); setDone({ id: j.id, q, side, st, isPublic });
+      remember(j.id);
+      setDone({ id: j.id, q: j.question, side, st, isPublic });
     } catch (e) {
       setErr(String(e?.message || e).slice(0, 240));
     }
@@ -110,7 +120,7 @@ export default function Create() {
           <span className="chip c-dev">{done.st} SOL locked</span>
           <span className="chip c-plan">{done.isPublic ? "Public" : "Unlisted"}</span>
         </div>
-        {!done.isPublic && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Unlisted: hidden from Explore. Only people with your link can open it.</p>}
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>The result is decided automatically from the Pyth price at the end time.{!done.isPublic ? " Unlisted: only people with your link can open it." : ""}</p>
       </div>
       <h3 style={{ margin: "20px 0 10px" }}>Share your challenge</h3>
       <div className="acts">
@@ -123,15 +133,33 @@ export default function Create() {
     </>);
   }
 
+  const endPreview = new Date((Math.floor(Date.now() / 1000) + (Number(joinM) + Number(checkM)) * 60) * 1000).toLocaleString();
+  const bump = (m: number) => price && setTarget(String(round(price.price * m)));
+
   return shell(<>
     <h2 style={{ margin: "0 0 4px" }}>Create a prediction</h2>
-    <p className="muted" style={{ margin: "0 0 16px" }}>Make a call, lock your stake, challenge a friend.</p>
+    <p className="muted" style={{ margin: "0 0 16px" }}>Pick a price call, lock your stake, challenge a friend.</p>
+    {note && <p style={{ color: "#DDF33F", fontSize: 14 }}>{note}</p>}
     <div style={{ display: "grid", gap: 14 }}>
       <div className="pcard">
         <h4>1 · Your prediction</h4>
-        <textarea rows={3} style={field} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Write a clear YES/NO question" />
-        <div className="qchips">{TEMPLATES.map((t) => <button key={t} className="qchip" onClick={() => setQuestion(t)}>{t}</button>)}</div>
-        <div className="muted" style={{ fontSize: 13 }}>Your side</div>
+        <div className="seg">{ASSETS.map((a) => <button key={a} className={asset === a ? "on" : ""} onClick={() => setAsset(a)}>{a}</button>)}</div>
+        <div className="muted" style={{ fontSize: 13 }}>
+          {price ? "Now: $" + price.price.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " (Pyth)" : perr ? "" : "Loading price…"}
+        </div>
+        {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>Price feed unavailable: {perr}. Try again in a minute.</p>}
+        <div className="seg">
+          <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>
+          <button className={dir === "below" ? "on" : ""} onClick={() => setDir("below")}>Below</button>
+        </div>
+        <input style={field} inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target price in USD" />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="mini" onClick={() => bump(1)}>Now</button>
+          <button className="mini" onClick={() => bump(1.05)}>+5%</button>
+          <button className="mini" onClick={() => bump(0.95)}>-5%</button>
+        </div>
+        <p style={{ margin: 0, fontWeight: 700 }}>Will {asset} be {dir} ${target || "…"} at {endPreview}?</p>
+        <div className="muted" style={{ fontSize: 13 }}>Your side (YES means the statement is true)</div>
         <div className="seg">
           <button className={side === "YES" ? "on" : ""} onClick={() => setSide("YES")}>YES</button>
           <button className={side === "NO" ? "on" : ""} onClick={() => setSide("NO")}>NO</button>
@@ -140,11 +168,7 @@ export default function Create() {
 
       <div className="pcard">
         <h4>2 · Stake</h4>
-        <div className="seg">
-          <button className="on">SOL</button>
-          <button disabled>USDC · Soon</button>
-          <button disabled>USDT · Soon</button>
-        </div>
+        <div className="seg"><button className="on">SOL</button><button disabled>USDC · Soon</button><button disabled>USDT · Soon</button></div>
         <input style={field} inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} />
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {["0.1", "0.5", "1"].map((a) => <button key={a} className="mini" onClick={() => setStake(a)}>{a} SOL</button>)}
@@ -158,20 +182,11 @@ export default function Create() {
           <button className={isPublic ? "on" : ""} onClick={() => setIsPublic(true)}>Public</button>
           <button className={!isPublic ? "on" : ""} onClick={() => setIsPublic(false)}>Unlisted</button>
         </div>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{isPublic ? "Listed in Explore. Anyone can join." : "Unlisted: not shown in Explore or anywhere else. Only people with your link can open it. Invite-only is coming soon."}</p>
-      </div>
-
-      <div className="pcard">
-        <h4>4 · Referee</h4>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>A neutral person who reports the result. They cannot be you or your opponent. Ask them to copy their wallet address from their Profile.</p>
-        <div style={{ display: "flex", gap: 8 }}>
-          <input style={{ ...field, flex: 1 }} value={resolver} onChange={(e) => setResolver(e.target.value)} placeholder="Referee wallet address" />
-          <button className="mini" onClick={pasteRef}>Paste</button>
-        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{isPublic ? "Listed in Explore. Anyone can join." : "Unlisted: not shown in Explore. Only people with your link can open it."}</p>
       </div>
 
       <details className="pcard">
-        <summary style={{ fontWeight: 700 }}>Timing (optional)</summary>
+        <summary style={{ fontWeight: 700 }}>Timing</summary>
         <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
           <div className="muted" style={{ fontSize: 13 }}>Friends can join for</div>
           <select style={field} value={joinM} onChange={(e) => setJoinM(e.target.value)}>
@@ -180,12 +195,12 @@ export default function Create() {
             <option value="360">6 hours</option>
             <option value="1440">24 hours</option>
           </select>
-          <div className="muted" style={{ fontSize: 13 }}>Result must be reported within</div>
-          <select style={field} value={resM} onChange={(e) => setResM(e.target.value)}>
-            <option value="10">10 minutes after joining closes (demo)</option>
-            <option value="1440">1 day after joining closes</option>
-            <option value="4320">3 days after joining closes</option>
-            <option value="10080">7 days after joining closes</option>
+          <div className="muted" style={{ fontSize: 13 }}>Price is checked after joining closes</div>
+          <select style={field} value={checkM} onChange={(e) => setCheckM(e.target.value)}>
+            <option value="10">10 minutes (demo)</option>
+            <option value="60">1 hour</option>
+            <option value="1440">1 day</option>
+            <option value="10080">7 days</option>
           </select>
         </div>
       </details>
@@ -193,12 +208,12 @@ export default function Create() {
       <div className="pcard">
         <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>You lock now</span><b>{stakeNum} SOL</b></div>
         <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>Winner takes</span><b>{(stakeNum * 2).toFixed(2)} SOL</b></div>
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>If nobody joins in time, you can claim a full refund. Funds are held by a Solana program on Devnet.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>The result is decided automatically from the Pyth price at the end time. If nobody joins, you can claim a full refund. If no result is recorded within 24 hours of the end time, both sides can reclaim their stake.</p>
       </div>
 
       {step && <p style={{ color: "#DDF33F", margin: 0 }}>{step}</p>}
       {err && <p style={{ color: "#ff8a8a", margin: 0, wordBreak: "break-word" }}>{err}</p>}
-      <button className="btn btn-lime" disabled={busy} onClick={submit}>{busy ? "Working…" : "Lock " + stakeNum + " SOL and create"}</button>
+      <button className="btn btn-lime" disabled={busy || !price} onClick={submit}>{busy ? "Working…" : "Lock " + stakeNum + " SOL and create"}</button>
     </div>
   </>);
 }

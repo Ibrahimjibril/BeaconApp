@@ -24,9 +24,9 @@ const chip = (s: string) => (s === "Live" ? "chip c-live" : s === "Soon" ? "chip
 
 const steps = [
   ["01", "Research", "See what Smart Traders are buying and selling before you commit to a view.", "Live"],
-  ["02", "Predict", "Write a clear YES/NO question, pick a side and lock your stake.", S],
+  ["02", "Predict", "Pick an asset and a price condition, choose your side and lock your stake.", S],
   ["03", "Challenge", "Share a link on WhatsApp or Telegram. Friends join with just an email.", S],
-  ["04", "Settle", "A neutral resolver reports the result and the program pays the winner.", S],
+  ["04", "Settle", "The result is decided automatically from the price at the end time and the winner claims the pot.", S],
   ["05", "Prove", "Your record of wins and losses is built from settled duels.", S],
 ];
 
@@ -35,28 +35,28 @@ const features = [
   ["Beacon Intelligence", "Smart Money netflow for Solana tokens with a plain Bullish, Bearish or Mixed read.", D.chart, "Live"],
   ["Challenge links", "Every prediction gets a link built for group chats. Friends accept in a few taps.", D.link, "Live"],
   ["On-chain escrow", "Both stakes are locked in a Solana program with refunds and no double claims.", D.lock, S],
-  ["Neutral resolver", "A third person you choose reports the result. It can never be you or your opponent.", D.scale, S],
+  ["Automatic price results", "Predictions on SOL, BTC and ETH are decided from Pyth prices at the end time. No one decides by hand.", D.scale, S],
   ["Win record", "Your wins, losses and win rate are counted from duels settled on Solana.", D.trophy, S],
   ["Group predictions", "Pools with many players, minimum and maximum limits and proportional payouts.", D.link, "Soon"],
-  ["Price oracle resolution", "Automatic results for price predictions from a verifiable feed such as Pyth.", D.chart, "Soon"],
+  ["On-chain oracle verification", "Prices checked directly by the escrow program instead of by our resolver.", D.chart, "Soon"],
   ["Invite-only access", "Predictions restricted to the people you invite.", D.lock, "Soon"],
 ];
 
 const trust = [
   ["Escrow program", "Stakes are held by a Solana program, not by BeaconApp servers. Payouts follow rules written in code.", D.lock, S],
   ["Verifiable on Explorer", "Every duel has an escrow account and every action a transaction you can inspect.", D.eye, S],
-  ["Neutral resolver", "The resolver is chosen up front and cannot be the creator or the opponent.", D.scale, S],
+  ["Objective results", "Predictions are price conditions fixed up front. The price used and its time are shown on the duel page.", D.scale, S],
   ["Keys stay private", "Data provider keys live on the server. Your wallet signs only what you approve.", D.key, "Live"],
-  ["Honest limits", "This is a Devnet release. The escrow program is unaudited and test funds have no value.", D.shield, "Devnet"],
+  ["Honest limits", "Devnet release. The escrow is unaudited, test funds have no value, and results are submitted by the BeaconApp resolver from Pyth prices.", D.shield, "Devnet"],
 ];
 
 const faq = [
   ["What is BeaconApp?", "A social prediction app on Solana. You research a token, write a YES/NO prediction, and challenge friends with a shareable link."],
   ["Do I need Phantom or any wallet?", "No. You sign in with your email and BeaconApp creates an embedded Solana wallet for you."],
   ["Is real money involved?", "No. BeaconApp runs on Solana Devnet, a test network. Test SOL has no monetary value."],
-  ["How do escrow and refunds work?", "Both stakes are locked in a program-controlled account on Solana Devnet. If nobody joins before the deadline, the creator can claim a full refund. If the result is not reported in time, both sides can reclaim their stake. The winner claims the pot after the resolver reports the result."],
+  ["How do escrow and refunds work?", "Both stakes are locked in a program-controlled account on Solana Devnet. If nobody joins before the deadline, the creator can claim a full refund. If no result is recorded in time, both sides can reclaim their stake. The winner claims the pot after the result is recorded automatically from the Pyth price."],
   ["Which tokens can I use?", "SOL today. USDC and USDT support is coming soon."],
-  ["Can I make group or invite-only predictions?", "Not yet. Today a prediction is a head-to-head duel, either Public or Unlisted. Group pools, invite-only access and automatic price resolution are coming soon."],
+  ["Can I make group or invite-only predictions?", "Not yet. Today a prediction is a head-to-head duel, either Public or Unlisted. Group pools, invite-only access and on-chain oracle verification are coming soon."],
   ["Where does the research data come from?", "Smart Money flow data comes from the Nansen API and is fetched on the server. Signals are derived only from that data and are not financial advice."],
   ["What is Devnet?", "A public Solana test network used to try apps safely before real funds are involved."],
 ];

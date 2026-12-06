@@ -5,7 +5,6 @@ import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import Alerts from "@/components/Alerts";
-import AiBox from "@/components/AiBox";
 
 const compact = (n) => { const a = Math.abs(n); return a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0); };
 const signed = (n) => (typeof n !== "number" ? "n/a" : (n < 0 ? "-" : "+") + "$" + compact(n));
@@ -145,13 +144,12 @@ export default function Research() {
                 <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>{hist.cached ? "Cached" : "Live"} · daily snapshots from Nansen. The latest day can still change.</p>
               </div>
             )}
-            <AiBox key={sel.token_address} address={sel.token_address} />
             <a className="muted" style={{ display: "block", marginTop: 16, fontSize: 13, textDecoration: "underline" }} target="_blank" href={"https://explorer.solana.com/address/" + sel.token_address}>Token address on Solana Explorer</a>
             <p className="muted" style={{ fontSize: 12 }}>Research aid only. Not financial advice.</p>
           </div>
           <div className="fs-bar">
             <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setSel(null)}>Back</button>
-            <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?q=" + encodeURIComponent(question)}>Predict on this</Link>
+            <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?asset=" + encodeURIComponent(sel.token_symbol)}>Predict on this</Link>
           </div>
         </div>
       )}
