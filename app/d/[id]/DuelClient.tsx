@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { getBase58Decoder } from "@solana/kit";
-import BottomNav from "@/components/BottomNav";
+&
+import Loader from "@/components/Loader";
 import { readDuel, buildTx, ixJoin, ixCancel, ixResolve, ixClaimWinnings, ixClaimRefund, explorerAddr, explorerTx } from "@/lib/escrow";
 
 const STATUS = ["Open", "Active", "Resolved", "Cancelled"];
@@ -34,7 +35,7 @@ export default function DuelClient({ id }: { id: string }) {
 
   useEffect(() => {
     fetch("/api/duels/" + id).then((r) => r.json()).then((j) => {
-      if (j.duel) { setD(j.duel); loadChain(j.duel); } else setErr(j.error || "Not found");
+      if (j.duel) { setD(j.duel); loadChain(j.duel); fetch("/api/duels/" + id + "/sync", { method: "POST" }).catch(() => {}); } else setErr(j.error || "Not found");
     }).catch(() => setErr("Network error"));
   }, [id, loadChain]);
 
@@ -76,7 +77,7 @@ export default function DuelClient({ id }: { id: string }) {
     <div className="shell">
       <main className="wrap section">
         {err && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p><Link className="btn btn-ghost" href="/dashboard">Home</Link></div>}
-        {!d && !err && <p className="muted">Loading…</p>}
+        {!d && !err && <Loader />}
         {d && (
           <>
             <span className="tag">Duel · {c ? STATUS[c.status] : d.status}</span>

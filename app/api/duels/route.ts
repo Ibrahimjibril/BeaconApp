@@ -33,6 +33,7 @@ export async function POST(req: Request) {
       escrow_id: escrowId,
       pda: chain.pda,
       create_sig: sig,
+      is_public: b.isPublic !== false,
     }).select("id").single();
     if (error) throw error;
     return NextResponse.json({ id: data.id });

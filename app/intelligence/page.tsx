@@ -1,12 +1,13 @@
 "use client";
 import { usePrivy } from "@privy-io/react-auth";
-import BottomNav from "@/components/BottomNav";
+&
+import Loader from "@/components/Loader";
 import Research from "./Research";
 
 export default function Page() {
   const { ready, authenticated, login } = usePrivy();
 
-  if (!ready) return <p className="muted" style={{ padding: 20 }}>Loading…</p>;
+  if (!ready) return <Loader />;
 
   if (!authenticated) {
     return (

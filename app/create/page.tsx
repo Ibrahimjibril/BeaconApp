@@ -1,21 +1,22 @@
 // @ts-nocheck
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
 import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
+import Loader from "@/components/Loader";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
 
-const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 };
+const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const TEMPLATES = ["Will SOL trade higher in 7 days than it does today?", "Will BTC close higher this week than last week?", "Will SOL outperform ETH this month?"];
 
 export default function Create() {
   const { ready, authenticated, login } = usePrivy();
   const { wallets } = useWallets();
   const { signAndSendTransaction } = useSignAndSendTransaction();
-  const router = useRouter();
   const sw = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0];
   const [question, setQuestion] = useState("");
   const [side, setSide] = useState("YES");
@@ -23,14 +24,28 @@ export default function Create() {
   const [joinM, setJoinM] = useState("60");
   const [resM, setResM] = useState("1440");
   const [resolver, setResolver] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
   const [err, setErr] = useState("");
+  const [bal, setBal] = useState<number | null>(null);
+  const [done, setDone] = useState<any>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("q");
     if (q) setQuestion(q);
   }, []);
+
+  useEffect(() => {
+    if (!sw?.address) return;
+    fetch("/api/balance?wallet=" + sw.address, { cache: "no-store" }).then((r) => r.json())
+      .then((j) => { if (typeof j.sol === "number") setBal(j.sol); }).catch(() => {});
+  }, [sw?.address]);
+
+  async function pasteRef() {
+    try { setResolver((await navigator.clipboard.readText()).trim()); } catch { setErr("Your browser blocked paste. Paste manually."); }
+  }
 
   async function submit() {
     setErr("");
@@ -39,14 +54,14 @@ export default function Create() {
     const st = Number(stake);
     const rs = resolver.trim();
     if (q.length < 10) return setErr("Write a clear question (10+ characters).");
-    if (!(st >= 0.01 && st <= 5)) return setErr("Stake must be 0.01 to 5 SOL.");
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rs)) return setErr("Enter a valid resolver wallet address.");
-    if (rs === sw.address) return setErr("The resolver must be someone other than you.");
+    if (!(st >= 0.01 && st <= 5)) return setErr("Stake must be between 0.01 and 5 SOL.");
+    if (bal !== null && st > bal - 0.01) return setErr("Not enough SOL. You have " + bal.toFixed(3) + " SOL (a little is kept for fees).");
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rs)) return setErr("Enter your referee's wallet address.");
+    if (rs === sw.address) return setErr("The referee must be someone other than you.");
     setBusy(true);
     try {
       const id = BigInt(Date.now()) * BigInt(1000) + BigInt(Math.floor(Math.random() * 1000));
-      const nowS = Math.floor(Date.now() / 1000);
-      const joinDeadline = nowS + Number(joinM) * 60;
+      const joinDeadline = Math.floor(Date.now() / 1000) + Number(joinM) * 60;
       const resolutionDeadline = joinDeadline + Number(resM) * 60;
       setStep("Confirm in your wallet…");
       const ix = await ixCreate({ creator: sw.address, id, stake: BigInt(Math.round(st * 1e9)), creatorYes: side === "YES", joinDeadline, resolutionDeadline, resolver: rs });
@@ -58,78 +73,131 @@ export default function Create() {
       for (let i = 0; i < 12 && !ok; i++) { await sleep(2000); ok = !!(await readDuel(sw.address, id.toString()).catch(() => null)); }
       if (!ok) throw new Error("Sent but not confirmed yet. Check the transaction: " + sig);
       setStep("Saving…");
-      const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, wallet: sw.address, escrowId: id.toString(), signature: sig }) });
+      const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, wallet: sw.address, escrowId: id.toString(), signature: sig, isPublic }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Failed");
-      router.push("/d/" + j.id);
+      setDone({ id: j.id, q, side, st, isPublic });
     } catch (e) {
       setErr(String(e?.message || e).slice(0, 240));
-      setBusy(false);
-      setStep("");
     }
+    setBusy(false);
+    setStep("");
   }
 
-  const pick = (on: boolean): React.CSSProperties => (on ? { background: "#DDF33F", color: "#180C10" } : {});
+  const shell = (c: any) => (<div className="shell"><main className="wrap section">{c}</main><BottomNav active="Create" /></div>);
+  const stakeNum = Number(stake) || 0;
 
-  return (
-    <div className="shell">
-      <main className="wrap section">
-        <span className="tag">Solana Devnet</span>
-        <h2 style={{ marginTop: 12 }}>Create a duel</h2>
-        {ready && !authenticated ? (
-          <div className="empty">
-            <p className="muted">Sign in to create a prediction.</p>
-            <button className="btn btn-lime" onClick={login}>Sign in</button>
-          </div>
-        ) : (
-          <div style={{ display: "grid", gap: 16 }}>
-            <label>
-              <div className="muted" style={{ marginBottom: 6 }}>Your prediction (clear YES/NO question)</div>
-              <textarea rows={3} style={field} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Will SOL close above $200 on Jan 20?" />
-            </label>
-            <div>
-              <div className="muted" style={{ marginBottom: 6 }}>Your side</div>
-              <div className="row" style={{ marginTop: 0 }}>
-                <button className="mini" style={pick(side === "YES")} onClick={() => setSide("YES")}>YES</button>
-                <button className="mini" style={pick(side === "NO")} onClick={() => setSide("NO")}>NO</button>
-              </div>
-            </div>
-            <label>
-              <div className="muted" style={{ marginBottom: 6 }}>Stake (SOL, 0.01 to 5)</div>
-              <input style={field} inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} />
-            </label>
-            <label>
-              <div className="muted" style={{ marginBottom: 6 }}>Opponent can join for</div>
-              <select style={field} value={joinM} onChange={(e) => setJoinM(e.target.value)}>
-                <option value="5">5 minutes (demo)</option>
-                <option value="60">1 hour</option>
-                <option value="360">6 hours</option>
-                <option value="1440">24 hours</option>
-              </select>
-            </label>
-            <label>
-              <div className="muted" style={{ marginBottom: 6 }}>Result must be reported within</div>
-              <select style={field} value={resM} onChange={(e) => setResM(e.target.value)}>
-                <option value="10">10 minutes after joining closes (demo)</option>
-                <option value="1440">1 day after joining closes</option>
-                <option value="4320">3 days after joining closes</option>
-                <option value="10080">7 days after joining closes</option>
-              </select>
-            </label>
-            <label>
-              <div className="muted" style={{ marginBottom: 6 }}>Resolver wallet address</div>
-              <input style={field} value={resolver} onChange={(e) => setResolver(e.target.value)} placeholder="A neutral person who reports the result" />
-            </label>
-            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-              Your stake is locked in a Solana escrow program on Devnet. If nobody joins before the deadline, you can claim a full refund. If no result is reported in time, both sides can reclaim their stake. The resolver cannot be you or your opponent.
-            </p>
-            {step && <p style={{ color: "#DDF33F", margin: 0 }}>{step}</p>}
-            {err && <p style={{ color: "#ff8a8a", margin: 0, wordBreak: "break-word" }}>{err}</p>}
-            <button className="btn btn-lime" disabled={busy} onClick={submit}>{busy ? "Working…" : "Lock stake and create duel"}</button>
-          </div>
-        )}
-      </main>
-      <BottomNav active="Create" />
+  if (!ready) return shell(<Loader />);
+  if (ready && !authenticated) return shell(<div className="empty"><p className="muted">Sign in to create a prediction.</p><button className="btn btn-lime" onClick={login}>Sign in</button></div>);
+
+  if (done) {
+    const link = window.location.origin + "/d/" + done.id;
+    const text = `I predict ${done.side}: "${done.q}" Think I'm wrong? Take the other side on BeaconApp.`;
+    const e = encodeURIComponent;
+    return shell(<>
+      <div style={{ textAlign: "center", margin: "10px 0 20px" }}>
+        <div className="okpop" style={{ width: 76, height: 76, borderRadius: 99, background: "rgba(221,243,63,.14)", border: "2px solid #DDF33F", color: "#DDF33F", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+        </div>
+        <h2 style={{ margin: "14px 0 4px" }}>Prediction created</h2>
+        <p className="muted" style={{ margin: 0 }}>Your stake is locked on Solana Devnet. Now challenge a friend.</p>
+      </div>
+      <div className="pcard">
+        <b style={{ fontSize: 18 }}>{done.q}</b>
+        <div className="row" style={{ marginTop: 0 }}>
+          <span className="chip c-live">You: {done.side}</span>
+          <span className="chip c-dev">{done.st} SOL locked</span>
+          <span className="chip c-plan">{done.isPublic ? "Public" : "Private"}</span>
+        </div>
+        {!done.isPublic && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Private: hidden from Explore. Only people with your link can open it.</p>}
+      </div>
+      <h3 style={{ margin: "20px 0 10px" }}>Share your challenge</h3>
+      <div className="acts">
+        <a className="act" target="_blank" href={"https://twitter.com/intent/tweet?text=" + e(text) + "&url=" + e(link)}>Share on X</a>
+        <a className="act" target="_blank" href={"https://wa.me/?text=" + e(text + " " + link)}>WhatsApp</a>
+        <a className="act" target="_blank" href={"https://t.me/share/url?url=" + e(link) + "&text=" + e(text)}>Telegram</a>
+        <button className="act" onClick={() => { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy link"}</button>
+      </div>
+      <Link className="btn btn-lime" style={{ display: "block", textAlign: "center", marginTop: 16 }} href={"/d/" + done.id}>View prediction</Link>
+    </>);
+  }
+
+  return shell(<>
+    <h2 style={{ margin: "0 0 4px" }}>Create a prediction</h2>
+    <p className="muted" style={{ margin: "0 0 16px" }}>Make a call, lock your stake, challenge a friend.</p>
+    <div style={{ display: "grid", gap: 14 }}>
+      <div className="pcard">
+        <h4>1 · Your prediction</h4>
+        <textarea rows={3} style={field} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Write a clear YES/NO question" />
+        <div className="qchips">{TEMPLATES.map((t) => <button key={t} className="qchip" onClick={() => setQuestion(t)}>{t}</button>)}</div>
+        <div className="muted" style={{ fontSize: 13 }}>Your side</div>
+        <div className="seg">
+          <button className={side === "YES" ? "on" : ""} onClick={() => setSide("YES")}>YES</button>
+          <button className={side === "NO" ? "on" : ""} onClick={() => setSide("NO")}>NO</button>
+        </div>
+      </div>
+
+      <div className="pcard">
+        <h4>2 · Stake</h4>
+        <div className="seg">
+          <button className="on">SOL</button>
+          <button disabled>USDC · Soon</button>
+          <button disabled>USDT · Soon</button>
+        </div>
+        <input style={field} inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} />
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {["0.1", "0.5", "1"].map((a) => <button key={a} className="mini" onClick={() => setStake(a)}>{a} SOL</button>)}
+          <span className="muted" style={{ fontSize: 13, marginLeft: "auto" }}>Available: {bal === null ? "…" : bal.toFixed(3)} SOL</span>
+        </div>
+      </div>
+
+      <div className="pcard">
+        <h4>3 · Who can see it</h4>
+        <div className="seg">
+          <button className={isPublic ? "on" : ""} onClick={() => setIsPublic(true)}>Public</button>
+          <button className={!isPublic ? "on" : ""} onClick={() => setIsPublic(false)}>Private</button>
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>{isPublic ? "Listed in Explore. Anyone can join." : "Hidden from Explore. Only people with your link can open it."}</p>
+      </div>
+
+      <div className="pcard">
+        <h4>4 · Referee</h4>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>A neutral person who reports the result. They cannot be you or your opponent. Ask them to copy their wallet address from their Profile.</p>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input style={{ ...field, flex: 1 }} value={resolver} onChange={(e) => setResolver(e.target.value)} placeholder="Referee wallet address" />
+          <button className="mini" onClick={pasteRef}>Paste</button>
+        </div>
+      </div>
+
+      <details className="pcard">
+        <summary style={{ fontWeight: 700 }}>Timing (optional)</summary>
+        <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+          <div className="muted" style={{ fontSize: 13 }}>Friends can join for</div>
+          <select style={field} value={joinM} onChange={(e) => setJoinM(e.target.value)}>
+            <option value="5">5 minutes (demo)</option>
+            <option value="60">1 hour</option>
+            <option value="360">6 hours</option>
+            <option value="1440">24 hours</option>
+          </select>
+          <div className="muted" style={{ fontSize: 13 }}>Result must be reported within</div>
+          <select style={field} value={resM} onChange={(e) => setResM(e.target.value)}>
+            <option value="10">10 minutes after joining closes (demo)</option>
+            <option value="1440">1 day after joining closes</option>
+            <option value="4320">3 days after joining closes</option>
+            <option value="10080">7 days after joining closes</option>
+          </select>
+        </div>
+      </details>
+
+      <div className="pcard">
+        <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>You lock now</span><b>{stakeNum} SOL</b></div>
+        <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>Winner takes</span><b>{(stakeNum * 2).toFixed(2)} SOL</b></div>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>If nobody joins in time, you can claim a full refund. Funds are held by a Solana program on Devnet.</p>
+      </div>
+
+      {step && <p style={{ color: "#DDF33F", margin: 0 }}>{step}</p>}
+      {err && <p style={{ color: "#ff8a8a", margin: 0, wordBreak: "break-word" }}>{err}</p>}
+      <button className="btn btn-lime" disabled={busy} onClick={submit}>{busy ? "Working…" : "Lock " + stakeNum + " SOL and create"}</button>
     </div>
-  );
+  </>);
 }

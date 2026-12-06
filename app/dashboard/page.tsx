@@ -8,6 +8,7 @@ import { getBase58Decoder } from "@solana/kit";
 import { Logo } from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
 import NetworkSwitch from "@/components/NetworkSwitch";
+import Loader from "@/components/Loader";
 import { buildTx, ixTransfer, explorerTx } from "@/lib/escrow";
 
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
@@ -32,11 +33,10 @@ export default function Dashboard() {
   const [copied, setCopied] = useState(false);
 
   const loadBalance = useCallback(async (a: string) => {
-    try {
-      const r = await fetch("https://api.devnet.solana.com", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [a] }) });
-      const j = await r.json();
-      setBal(j.result.value / 1e9);
-    } catch {}
+    const r = await fetch("/api/balance?wallet=" + a, { cache: "no-store" });
+    const j = await r.json();
+    if (!r.ok || typeof j.sol !== "number") throw new Error(j.error || "Network busy");
+    setBal(j.sol);
   }, []);
 
   const loadDuels = useCallback(async (a: string) => {
@@ -51,7 +51,14 @@ export default function Dashboard() {
     } catch {}
   }, []);
 
-  useEffect(() => { if (address) { loadBalance(address); loadDuels(address); } }, [address, loadBalance, loadDuels]);
+  useEffect(() => { if (address) { loadBalance(address).catch(() => {}); loadDuels(address); } }, [address, loadBalance, loadDuels]);
+  const [rs, setRs] = useState("idle");
+  async function refresh() {
+    if (!address || rs === "busy") return;
+    setRs("busy");
+    try { await Promise.all([loadBalance(address), loadDuels(address)]); setRs("done"); } catch { setRs("fail"); }
+    setTimeout(() => setRs("idle"), 2000);
+  }
 
   const active = duels.filter((d) => d.status === "open" || d.status === "active").length;
   const joined = duels.filter((d) => d.opponent_wallet === address).length;
@@ -75,7 +82,7 @@ export default function Dashboard() {
       setTx(getBase58Decoder().decode(res.signature));
       setMsg("Sent.");
       setTo(""); setAmt("");
-      setTimeout(() => loadBalance(address), 3500);
+      setTimeout(() => loadBalance(address).catch(() => {}), 3500);
     } catch (e: any) { setMsg(String(e?.message || e).slice(0, 200)); }
     setBusy(false);
   }
@@ -100,7 +107,7 @@ export default function Dashboard() {
       <main className="wrap">
         <div className="topbar"><Link href="/"><Logo size={30} /></Link><NetworkSwitch /></div>
 
-        {!ready ? <p className="muted">Loading…</p> : (
+        {!ready ? <Loader /> : (
           <>
             <p className="muted" style={{ margin: "6px 0 0" }}>Welcome back, {name}</p>
             <div className="walletcard">
@@ -108,7 +115,7 @@ export default function Dashboard() {
               <div className="bal">{bal === null ? "…" : bal.toFixed(3)} <small>SOL</small></div>
               <div className="addr">
                 <code>{address ? short(address) : "Creating wallet…"}</code>
-                <button className="mini" onClick={() => { if (address) { loadBalance(address); loadDuels(address); } }}>Refresh</button>
+                <button className="mini" disabled={rs === "busy"} onClick={refresh}>{rs === "busy" ? "Refreshing…" : rs === "done" ? "Updated ✓" : rs === "fail" ? "Try again" : "Refresh"}</button>
               </div>
               <div className="acts">
                 <button className="act p" onClick={() => { setModal("send"); setMsg(""); setTx(""); }}>{ico("M7 17 17 7M8 7h9v9")} Send</button>
