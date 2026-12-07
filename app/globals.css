@@ -183,3 +183,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 .tile b { display: block; font-size: 20px; letter-spacing: -.02em; }
 .tile span { font-size: 12px; color: var(--muted); }
+
+/* Price board */
+.pb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
+.pb .pc { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px; text-align: left; color: var(--cream); font: inherit; }
+.pb .pc.act { border-color: var(--lime); }
+.pb .sym { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+.pb .px { font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin: 3px 0 5px; font-variant-numeric: tabular-nums; }
+.pb .ch { font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; }
+.up { color: #2ee59d; background: rgba(46,229,157,.12); }
+.dn { color: #ff5c6c; background: rgba(255,92,108,.12); }
+.flat { color: var(--muted); background: rgba(247,235,221,.08); }

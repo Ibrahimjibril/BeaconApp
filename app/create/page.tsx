@@ -7,6 +7,7 @@ import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/sola
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import PriceBoard from "@/components/PriceBoard";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
 import { remember } from "@/lib/mine";
 
@@ -145,7 +146,7 @@ export default function Create() {
         <h4>1 · Your prediction</h4>
         <div className="seg">{ASSETS.map((a) => <button key={a} className={asset === a ? "on" : ""} onClick={() => setAsset(a)}>{a}</button>)}</div>
         <div className="muted" style={{ fontSize: 13 }}>
-          {price ? "Now: $" + price.price.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " (Pyth)" : perr ? "" : "Loading price…"}
+          <PriceBoard active={asset} onPick={setAsset} />
         </div>
         {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>Price feed unavailable: {perr}. Try again in a minute.</p>}
         <div className="seg">

@@ -11,6 +11,7 @@ import NetworkSwitch from "@/components/NetworkSwitch";
 import Loader from "@/components/Loader";
 import { duelsUrl } from "@/lib/mine";
 import WalletExtras from "@/components/WalletExtras";
+import PriceBoard from "@/components/PriceBoard";
 import { buildTx, ixTransfer, explorerTx } from "@/lib/escrow";
 
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
@@ -124,6 +125,8 @@ export default function Dashboard() {
                 <button className="act" onClick={() => setModal("receive")}>{ico("M17 7 7 17M16 17H7V8")} Receive</button>
               </div>
             </div>
+
+            <PriceBoard />
 
             <WalletExtras address={address} duels={duels} />
 

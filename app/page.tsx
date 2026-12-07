@@ -117,7 +117,7 @@ export default function Home() {
         <p className="lp-cap">Built on</p>
         <div className="lp-marq">
           <div className="lp-track">
-            {[0, 1].map((k) => ["Solana", "Privy", "Nansen", "Supabase", "Vercel", "Anchor"].map((n) => <span key={k + n}>{n}</span>))}
+            {[0, 1].map((k) => ["Solana", "Anchor", "Pyth", "Nansen", "Privy", "Supabase", "Vercel"].map((n) => <span key={k + n}>{n}</span>))}
           </div>
         </div>
 
@@ -276,7 +276,7 @@ export default function Home() {
             <a href="https://github.com/Ibrahimjibril/BeaconApp" target="_blank">GitHub</a>
           </div>
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-            BeaconApp runs on Solana Devnet. Test tokens have no monetary value. Nothing here is financial advice. Blockchain analytics powered by Nansen API.
+            BeaconApp runs on Solana Devnet. Test tokens have no monetary value. Nothing here is financial advice. Blockchain analytics powered by Nansen API. Prices from Pyth Network.
           </p>
         </footer>
       </div>

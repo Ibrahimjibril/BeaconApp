@@ -205,6 +205,7 @@ Row Level Security is on with no public policies. All reads and writes go throug
 - SOL only. USDC and USDT are not available yet.
 - Head-to-head duels only. Group predictions are not available yet.
 - Price predictions cover SOL, BTC and ETH only.
+- Prices need a Pyth API key. If the key's trial or plan ends, prices stop loading and new price duels cannot be created.
 - The escrow program is unaudited and upgradeable.
 - Results come from the BeaconApp resolver using Pyth prices. On-chain oracle verification is not available yet.
 - Nansen data is cached for up to 10 minutes.
@@ -231,6 +232,6 @@ escrow/               Anchor program (Rust)
 
 ## Built with
 
-Solana, Anchor, Next.js, Privy, Supabase, Nansen API and Vercel.
+Solana, Anchor, Next.js, Privy, Supabase, Nansen API, Pyth Network and Vercel.
 
 BeaconApp is a test release on Solana Devnet. Nothing in it is financial advice.

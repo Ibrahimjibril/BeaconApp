@@ -5,10 +5,10 @@ export async function GET(req: Request) {
   new URL(req.url);
   const { data } = await getDb()
     .from("duels")
-    .select("id,question,creator_side,stake_lamports,status,is_public,join_deadline,created_at")
+    .select("id,question,creator_side,stake_lamports,status,is_public,join_deadline,created_at,asset")
     .order("created_at", { ascending: false })
     .limit(500);
-  const rows: any[] = data ?? [];
+  const rows: any[] = (data ?? []).filter((r: any) => r.asset);
   const now = Date.now();
   const open = rows.filter((r) => r.status === "open" && new Date(r.join_deadline).getTime() > now);
   const active = rows.filter((r) => r.status === "active");
