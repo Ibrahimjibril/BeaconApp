@@ -3,14 +3,16 @@ import { NextResponse } from "next/server";
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export async function GET(req: Request) {
-  const w = new URL(req.url).searchParams.get("wallet") ?? "";
+  const sp = new URL(req.url).searchParams;
+  const w = sp.get("wallet") ?? "";
   if (!WALLET.test(w)) return NextResponse.json({ error: "Invalid wallet" }, { status: 400 });
+  const limit = Math.min(50, Math.max(1, Number(sp.get("limit")) || 12));
   const url = process.env.DEVNET_RPC_URL || "https://api.devnet.solana.com";
   try {
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSignaturesForAddress", params: [w, { limit: 12 }] }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSignaturesForAddress", params: [w, { limit }] }),
       cache: "no-store",
     });
     const j = await r.json();

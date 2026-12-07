@@ -46,7 +46,10 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 | Beacon Pulse (live counts and trending open duels) | Live |
 | Smart Money alerts (derived from Nansen net flow) | Live |
 | Wallet: escrow summary and transaction history | Live |
-| Group predictions | Soon |
+| Group predictions (minimum and maximum players) | Deployed on Devnet |
+| Predictions on any token with a Pyth price feed | Live |
+| Activity page with all wallet transactions | Live |
+| Token search across chains in Beacon Intelligence | Live |
 | Invite-only predictions | Soon |
 | On-chain oracle verification | Soon |
 | Win record on Profile | Live |
@@ -121,9 +124,20 @@ flowchart LR
 - Each duel account keeps a small rent deposit (about 0.002 SOL) that is not reclaimed yet.
 - The app limits stakes to 0.01 to 5 SOL. The program itself only requires a non-zero stake.
 
+## Group pools
+
+A second escrow program, [`pool/src/lib.rs`](pool/src/lib.rs), supports predictions with many players.
+
+- **Program ID:** `FP69EmfDy2YPZrwsWsZm49DKfMxM2CsUz1AsBBZNSELA` on Solana Devnet ([view on Explorer](https://explorer.solana.com/address/FP69EmfDy2YPZrwsWsZm49DKfMxM2CsUz1AsBBZNSELA?cluster=devnet))
+- Every player stakes the same amount on YES or NO. The creator sets a minimum (at least 2) and an optional maximum number of players.
+- Joining closes at the deadline or when the maximum is reached.
+- The winners split the whole pool equally. There are no fees.
+- Everyone can claim a full refund if fewer than the minimum joined, if all players picked the same side, or if no result was recorded within 24 hours of the end time.
+- The program is unaudited and, like the duel program, upgradeable. Results are recorded by the BeaconApp resolver from Pyth prices.
+
 ## Beacon Intelligence
 
-Beacon Intelligence uses two Nansen API endpoints on Solana, filtered to the Smart Trader label:
+Beacon Intelligence uses two Nansen API endpoints, filtered to the Smart Trader label (the default list is Solana; token search covers all chains Nansen supports):
 
 - **Smart Money Netflows** (`/api/v1/smart-money/netflow`): net flow per token over 24 hours, 7 days and 30 days, and the number of Smart Traders.
 - **Smart Money Historical Holdings** (`/api/v1/smart-money/historical-holdings`): daily snapshots of what Smart Traders hold, for the last 14 days.
@@ -188,7 +202,7 @@ Row Level Security is on with no public policies. All reads and writes go throug
 **The escrow (GitHub Actions).** The workflow `Deploy escrow to Devnet` builds the program with `cargo build-sbf --arch v3` (Agave 4.3.0), creates a new program ID, and deploys it with a Devnet wallet.
 
 - Repository secrets: `DEVNET_DEPLOYER_KEYPAIR` (a Devnet wallet that holds a few SOL) and optionally `DEVNET_RPC_URL`.
-- Each run creates a **new** program ID. After deploying, update `PROGRAM_ID` in `lib/escrow.ts`.
+- Each run creates a **new** program ID. After deploying, update `PROGRAM_ID` in `lib/escrow.ts` (duels) or `POOL_ID` in `lib/pool.ts` (group pools). Do not re-run a deploy workflow for a program that is already in use.
 
 ## Security
 
@@ -203,8 +217,8 @@ Row Level Security is on with no public policies. All reads and writes go throug
 
 - Devnet only. Test funds have no value.
 - SOL only. USDC and USDT are not available yet.
-- Head-to-head duels only. Group predictions are not available yet.
-- Price predictions cover SOL, BTC and ETH only.
+- Group pools: each player pays a small rent deposit (about 0.002 SOL) for their entry account. The Dashboard escrow summary counts head-to-head duels only.
+- Price predictions need a Pyth price feed for the token. Tokens without one cannot be created.
 - Prices need a Pyth API key. If the key's trial or plan ends, prices stop loading and new price duels cannot be created.
 - The escrow program is unaudited and upgradeable.
 - Results come from the BeaconApp resolver using Pyth prices. On-chain oracle verification is not available yet.

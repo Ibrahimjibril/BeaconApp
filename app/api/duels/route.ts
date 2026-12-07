@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/supabase";
 import { readDuel } from "@/lib/escrow";
-import { FEEDS, latestPrice } from "@/lib/pyth";
+import { feedFor, latestPrice } from "@/lib/pyth";
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 const COLS = "id,question,creator_wallet,opponent_wallet,creator_side,stake_lamports,status,outcome,is_public,escrow_id,created_at";
-const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 0 : 4 });
+const fmt = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 6 });
 
 export async function POST(req: Request) {
   let b: any;
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const RES = process.env.NEXT_PUBLIC_RESOLVER_ADDRESS;
   if (!RES) return NextResponse.json({ error: "Resolver is not configured." }, { status: 500 });
   if (!WALLET.test(wallet) || !/^\d{1,18}$/.test(escrowId)) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  if (!FEEDS[asset] || (dir !== "above" && dir !== "below") || !(target > 0) || !Number.isInteger(endAt)) return NextResponse.json({ error: "Invalid price condition." }, { status: 400 });
+  if (!(await feedFor(asset).catch(() => null)) || (dir !== "above" && dir !== "below") || !(target > 0) || !Number.isInteger(endAt)) return NextResponse.json({ error: "Invalid price condition." }, { status: 400 });
 
   let chain: any = null;
   for (let i = 0; i < 5 && !chain; i++) {

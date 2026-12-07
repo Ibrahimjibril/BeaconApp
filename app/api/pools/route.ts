@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/supabase";
 import { readMarket } from "@/lib/pool";
-import { FEEDS } from "@/lib/pyth";
+import { feedFor } from "@/lib/pyth";
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 0 : 4 });
+const fmt = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 6 });
 
 export async function POST(req: Request) {
   let b: any;
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const RES = process.env.NEXT_PUBLIC_RESOLVER_ADDRESS;
   if (!RES) return NextResponse.json({ error: "Resolver is not configured." }, { status: 500 });
   if (!WALLET.test(wallet) || !/^\d{1,18}$/.test(escrowId)) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  if (!FEEDS[asset] || (dir !== "above" && dir !== "below") || !(target > 0) || !Number.isInteger(endAt)) return NextResponse.json({ error: "Invalid price condition." }, { status: 400 });
+  if (!(await feedFor(asset).catch(() => null)) || (dir !== "above" && dir !== "below") || !(target > 0) || !Number.isInteger(endAt)) return NextResponse.json({ error: "Invalid price condition." }, { status: 400 });
 
   let m: any = null;
   for (let i = 0; i < 5 && !m; i++) {

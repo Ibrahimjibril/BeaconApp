@@ -194,3 +194,4 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .up { color: #2ee59d; background: rgba(46,229,157,.12); }
 .dn { color: #ff5c6c; background: rgba(255,92,108,.12); }
 .flat { color: var(--muted); background: rgba(247,235,221,.08); }
+.bell { position: relative; width: 40px; height: 40px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; color: var(--cream); }

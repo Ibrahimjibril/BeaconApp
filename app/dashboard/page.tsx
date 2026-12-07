@@ -56,6 +56,7 @@ export default function Dashboard() {
 
   useEffect(() => { if (address) { loadBalance(address).catch(() => {}); loadDuels(address); } }, [address, loadBalance, loadDuels]);
   const [rs, setRs] = useState("idle");
+  const [needs, setNeeds] = useState(false);
   async function refresh() {
     if (!address || rs === "busy") return;
     setRs("busy");
@@ -108,7 +109,15 @@ export default function Dashboard() {
   return (
     <div className="shell">
       <main className="wrap">
-        <div className="topbar"><Link href="/"><Logo size={30} /></Link><NetworkSwitch /></div>
+        <div className="topbar"><Link href="/"><Logo size={30} /></Link>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <Link href="/activity" className="bell" aria-label="Activity">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+              {needs && <span style={{ position: "absolute", top: 7, right: 9, width: 9, height: 9, borderRadius: 99, background: "#DDF33F" }} />}
+            </Link>
+            <NetworkSwitch />
+          </div>
+        </div>
 
         {!ready ? <Loader /> : (
           <>
@@ -128,7 +137,7 @@ export default function Dashboard() {
 
             <PriceBoard />
 
-            <WalletExtras address={address} duels={duels} />
+            <WalletExtras address={address} duels={duels} onSummary={(s) => setNeeds(s.win > 0 || s.refund > 0)} />
 
             <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <Link href="/create" className="btn btn-lime" style={{ textAlign: "center" }}>Create prediction</Link>

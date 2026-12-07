@@ -16,7 +16,7 @@ const RESOLVER = process.env.NEXT_PUBLIC_RESOLVER_ADDRESS || "";
 const ASSETS = ["SOL", "BTC", "ETH"];
 const field: React.CSSProperties = { width: "100%", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--wine)", color: "var(--cream)", fontSize: 16 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const round = (p: number) => (p >= 100 ? Math.round(p) : Math.round(p * 100) / 100);
+const round = (p: number) => { const dec = p >= 100 ? 2 : p >= 1 ? 4 : p >= 0.01 ? 6 : 10; const s = p.toFixed(dec); return s.includes(".") ? s.replace(/\.?0+$/, "") : s; };
 
 export default function Create() {
   const { ready, authenticated, login } = usePrivy();
@@ -32,6 +32,7 @@ export default function Create() {
   const [price, setPrice] = useState<any>(null);
   const [perr, setPerr] = useState("");
   const [note, setNote] = useState("");
+  const [custom, setCustom] = useState("");
   const [side, setSide] = useState("YES");
   const [stake, setStake] = useState("0.1");
   const [joinM, setJoinM] = useState("60");
@@ -47,8 +48,8 @@ export default function Create() {
 
   useEffect(() => {
     const a = new URLSearchParams(window.location.search).get("asset");
-    if (a && ASSETS.includes(a.toUpperCase())) setAsset(a.toUpperCase());
-    else if (a) setNote("Automatic results cover SOL, BTC and ETH for now. Pick one of them.");
+    if (a && /^[A-Za-z0-9]{1,12}$/.test(a)) setAsset(a.toUpperCase());
+    
   }, []);
 
   useEffect(() => {
@@ -161,7 +162,11 @@ export default function Create() {
       <div className="pcard">
         <h4>1 · Your prediction</h4>
         <PriceBoard active={asset} onPick={setAsset} />
-        {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>Price feed unavailable: {perr}. Try again in a minute.</p>}
+        <div style={{ display: "flex", gap: 8 }}>
+          <input style={{ ...field, flex: 1 }} value={custom} onChange={(e) => setCustom(e.target.value.toUpperCase())} placeholder="Other token, e.g. JUP, BONK, HYPE" />
+          <button className="mini" onClick={() => { if (/^[A-Z0-9]{1,12}$/.test(custom)) { setErr(""); setAsset(custom); } else setErr("Enter a token symbol like JUP."); }}>Use</button>
+        </div>
+        {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>{perr}. If this token has no Pyth price feed, automatic results are not available for it.</p>}
         <div className="seg">
           <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>
           <button className={dir === "below" ? "on" : ""} onClick={() => setDir("below")}>Below</button>

@@ -38,6 +38,7 @@ export default function Research() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [meta, setMeta] = useState(null);
+  const [sr, setSr] = useState({ state: "idle", rows: [], err: "" });
   const [sel, setSel] = useState(null);
   const [hist, setHist] = useState({ state: "idle", rows: [], err: "", cached: false });
 
@@ -47,49 +48,77 @@ export default function Research() {
     }).catch(() => setErr("Network error. Try again.")).finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setSr({ state: "idle", rows: [], err: "" }); return; }
+    let dead = false;
+    setSr({ state: "loading", rows: [], err: "" });
+    const h = setTimeout(() => {
+      fetch("/api/nansen/netflow?q=" + encodeURIComponent(t)).then((r) => r.json()).then((j) => {
+        if (dead) return;
+        setSr(j.error ? { state: "error", rows: [], err: j.error } : { state: "ok", rows: j.data || [], err: "" });
+      }).catch(() => { if (!dead) setSr({ state: "error", rows: [], err: "Network error" }); });
+    }, 600);
+    return () => { dead = true; clearTimeout(h); };
+  }, [q]);
+
   function open(r) {
     setSel(r);
     setHist({ state: "loading", rows: [], err: "", cached: false });
-    fetch("/api/nansen/history?address=" + encodeURIComponent(r.token_address)).then((x) => x.json()).then((j) =>
+    fetch("/api/nansen/history?address=" + encodeURIComponent(r.token_address) + "&chain=" + encodeURIComponent(r.chain || "solana")).then((x) => x.json()).then((j) =>
       j.error ? setHist({ state: "error", rows: [], err: j.error, cached: false }) : setHist({ state: "ok", rows: j.data || [], err: "", cached: j.cached })
     ).catch(() => setHist({ state: "error", rows: [], err: "Network error", cached: false }));
   }
 
+  const term = q.trim();
+  const searching = term.length >= 2;
   const list = rows
     .filter((r) => (tab === "buy" ? r.net_flow_24h_usd > 0 : r.net_flow_24h_usd < 0))
-    .filter((r) => r.token_symbol.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (tab === "buy" ? b.net_flow_24h_usd - a.net_flow_24h_usd : a.net_flow_24h_usd - b.net_flow_24h_usd));
+  const shown = searching ? [...sr.rows].sort((a, b) => b.net_flow_24h_usd - a.net_flow_24h_usd) : list;
 
   const on = (b) => (b ? { background: "#DDF33F", color: "#180C10" } : {});
   const hr = hist.rows;
   const first = hr[0], last = hr[hr.length - 1];
   const chg = first && last && first.value_usd ? (last.value_usd - first.value_usd) / first.value_usd : null;
   const s = sel ? signal(sel) : null;
-  const question = sel ? `Will ${sel.token_symbol} trade higher in 7 days than it does today?` : "";
+  const sym = sel ? String(sel.token_symbol).toUpperCase() : "";
 
   return (
     <div className="shell">
       <main className="wrap section">
-        <span className="tag">Powered by Nansen · Solana</span>
+        <span className="tag">Powered by Nansen</span>
         <h2 style={{ marginTop: 12 }}>Beacon Intelligence</h2>
-        <p className="muted" style={{ marginTop: -8 }}>What Smart Traders are buying and selling. Tap a token for the full picture.</p>
-        <div className="row" style={{ marginTop: 8 }}>
-          <button className="mini" style={on(tab === "buy")} onClick={() => setTab("buy")}>Buying</button>
-          <button className="mini" style={on(tab === "sell")} onClick={() => setTab("sell")}>Selling</button>
-        </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token (e.g. JUP)" style={{ width: "100%", margin: "14px 0", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 }} />
-        {meta && <p className="muted" style={{ fontSize: 13 }}>{meta.cached ? (meta.stale ? "Cached (stale)" : "Cached") : "Live"} · updated {new Date(meta.at).toLocaleTimeString()}</p>}
-        <Alerts rows={rows} meta={meta} onOpen={open} />
-        {loading && <Loader />}
-        {err && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p></div>}
-        {!loading && !err && list.length === 0 && <div className="empty"><p className="muted">No tokens match.</p></div>}
+        <p className="muted" style={{ marginTop: -8 }}>What Smart Traders are buying and selling. Search any token, or tap one for the full picture.</p>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any token (e.g. BONK, WIF, HYPE)" style={{ width: "100%", margin: "6px 0 12px", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 }} />
+        {!searching && (
+          <div className="row" style={{ marginTop: 0 }}>
+            <button className="mini" style={on(tab === "buy")} onClick={() => setTab("buy")}>Buying</button>
+            <button className="mini" style={on(tab === "sell")} onClick={() => setTab("sell")}>Selling</button>
+          </div>
+        )}
+        {meta && !searching && <p className="muted" style={{ fontSize: 13 }}>{meta.cached ? (meta.stale ? "Cached (stale)" : "Cached") : "Live"} · updated {new Date(meta.at).toLocaleTimeString()}</p>}
+        {!searching && <Alerts rows={rows} meta={meta} onOpen={open} />}
+        {(loading && !searching) && <Loader />}
+        {searching && sr.state === "loading" && <Loader />}
+        {err && !searching && <div className="empty"><p style={{ color: "#ff8a8a" }}>{err}</p></div>}
+        {searching && sr.state === "error" && <div className="empty"><p style={{ color: "#ff8a8a" }}>{sr.err}</p></div>}
+        {searching && sr.state === "ok" && sr.rows.length === 0 && (
+          <div className="empty">
+            <h3 style={{ margin: "0 0 4px" }}>No Smart Money data for “{term}”</h3>
+            <p className="muted">It may be too new, or Nansen may not track it. You can still predict on it if it has a price feed.</p>
+            <Link className="btn btn-lime" href={"/create?asset=" + encodeURIComponent(term.toUpperCase())}>Predict on {term.toUpperCase()}</Link>
+          </div>
+        )}
+        {!searching && !loading && !err && shown.length === 0 && <div className="empty"><p className="muted">Nothing to show.</p></div>}
         <div className="grid">
-          {list.map((r) => {
+          {shown.map((r) => {
             const g = signal(r);
             return (
-              <div className="card" key={r.token_address} onClick={() => open(r)} style={{ cursor: "pointer" }}>
+              <div className="card" key={r.chain + r.token_address} onClick={() => open(r)} style={{ cursor: "pointer" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3 style={{ margin: 0 }}>{r.token_symbol}</h3><span style={{ color: g.c, fontWeight: 800, fontSize: 14 }}>{g.t}</span>
+                  <h3 style={{ margin: 0 }}>{r.token_symbol} {r.chain && r.chain !== "solana" && <span className="chip c-plan" style={{ marginLeft: 6 }}>{r.chain}</span>}</h3>
+                  <span style={{ color: g.c, fontWeight: 800, fontSize: 14 }}>{g.t}</span>
                 </div>
                 <p className="muted" style={{ fontSize: 14, margin: "10px 0" }}>24h {signed(r.net_flow_24h_usd)} · 7d {signed(r.net_flow_7d_usd)} · 30d {signed(r.net_flow_30d_usd)}<br />{r.trader_count} Smart Traders</p>
                 <span style={{ color: "#DDF33F", fontWeight: 700, fontSize: 14 }}>View details →</span>
@@ -97,7 +126,7 @@ export default function Research() {
             );
           })}
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 20 }}>Source: Nansen Smart Money (Smart Trader label). Signal is derived from net flow only. Not financial advice.</p>
+        <p className="muted" style={{ fontSize: 12, marginTop: 20 }}>Source: Nansen Smart Money (Smart Trader label). Only tokens Nansen lists with a price and market cap appear. Signal is derived from net flow only. Not financial advice.</p>
       </main>
       <BottomNav active="Research" />
 
@@ -106,6 +135,7 @@ export default function Research() {
           <div className="fs-top">
             <button className="mini" onClick={() => setSel(null)}>← Back</button>
             <b style={{ fontSize: 18 }}>{sel.token_symbol}</b>
+            {sel.chain && sel.chain !== "solana" && <span className="chip c-plan">{sel.chain}</span>}
             <span style={{ marginLeft: "auto", color: s.c, fontWeight: 800 }}>{s.t}</span>
           </div>
           <div className="wrap" style={{ paddingTop: 16 }}>
@@ -129,7 +159,7 @@ export default function Research() {
                 {last && (
                   <div className="tiles" style={{ marginTop: 14 }}>
                     <div className="tile"><b>{money(last.value_usd)}</b><span>Held now</span></div>
-                    <div className="tile"><b style={{ color: chg === null ? "inherit" : chg >= 0 ? "#DDF33F" : "#ff8a8a" }}>{pct(chg)}</b><span>Change over period</span></div>
+                    <div className="tile"><b style={{ color: chg === null ? "inherit" : chg >= 0 ? "#2ee59d" : "#ff5c6c" }}>{pct(chg)}</b><span>Change over period</span></div>
                     <div className="tile"><b>{last.holders_count}</b><span>Smart Money holders</span></div>
                     <div className="tile"><b>{typeof last.share_of_holdings_percent === "number" ? last.share_of_holdings_percent.toFixed(2) + "%" : "n/a"}</b><span>Share of Smart Money</span></div>
                   </div>
@@ -144,12 +174,16 @@ export default function Research() {
                 <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}>{hist.cached ? "Cached" : "Live"} · daily snapshots from Nansen. The latest day can still change.</p>
               </div>
             )}
-            <a className="muted" style={{ display: "block", marginTop: 16, fontSize: 13, textDecoration: "underline" }} target="_blank" href={"https://explorer.solana.com/address/" + sel.token_address}>Token address on Solana Explorer</a>
+            {(!sel.chain || sel.chain === "solana") ? (
+              <a className="muted" style={{ display: "block", marginTop: 16, fontSize: 13, textDecoration: "underline" }} target="_blank" href={"https://explorer.solana.com/address/" + sel.token_address}>Token address on Solana Explorer</a>
+            ) : (
+              <p className="muted" style={{ marginTop: 16, fontSize: 12, wordBreak: "break-all" }}>Token address ({sel.chain}): {sel.token_address}</p>
+            )}
             <p className="muted" style={{ fontSize: 12 }}>Research aid only. Not financial advice.</p>
           </div>
           <div className="fs-bar">
             <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setSel(null)}>Back</button>
-            <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?asset=" + encodeURIComponent(sel.token_symbol)}>Predict on this</Link>
+            <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?asset=" + encodeURIComponent(sym)}>Predict on this</Link>
           </div>
         </div>
       )}
