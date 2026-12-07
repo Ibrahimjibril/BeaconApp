@@ -14,7 +14,14 @@ const left = (t: string) => {
 export default function Explore() {
   const [list, setList] = useState<any[] | null>(null);
   useEffect(() => {
-    fetch("/api/explore").then((r) => r.json()).then((j) => setList(j.duels || [])).catch(() => setList([]));
+    Promise.all([
+      fetch("/api/explore").then((r) => r.json()).catch(() => ({})),
+      fetch("/api/pools").then((r) => r.json()).catch(() => ({})),
+    ]).then(([a, b]) => {
+      const all = [...(a.duels || []).map((d) => ({ ...d, kind: "d" })), ...(b.pools || []).map((d) => ({ ...d, kind: "p" }))];
+      all.sort((x, y) => (y.created_at > x.created_at ? 1 : -1));
+      setList(all);
+    });
   }, []);
   return (
     <div className="shell">
@@ -28,8 +35,13 @@ export default function Explore() {
           <div className="empty"><h3 style={{ margin: "0 0 4px" }}>Nothing open right now</h3><p className="muted">Be the first to create one.</p><Link href="/create" className="btn btn-lime">Create</Link></div>
         )}
         {list && list.map((d) => (
-          <Link href={"/d/" + d.id} className="item" key={d.id}>
-            <div><b>{d.question}</b><span className="muted" style={{ fontSize: 13 }}>Creator picked {d.creator_side} · {d.stake_lamports / 1e9} SOL</span></div>
+          <Link href={(d.kind === "p" ? "/p/" : "/d/") + d.id} className="item" key={d.kind + d.id}>
+            <div>
+              <b>{d.question}</b>
+              <span className="muted" style={{ fontSize: 13 }}>
+                {d.kind === "p" ? "Group · min " + d.min_players + (d.max_players ? " · max " + d.max_players : "") : "Head-to-head · creator picked " + d.creator_side} · {d.stake_lamports / 1e9} SOL
+              </span>
+            </div>
             <span className="chip c-live">{left(d.join_deadline)}</span>
           </Link>
         ))}

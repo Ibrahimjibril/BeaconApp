@@ -9,6 +9,7 @@ import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import PriceBoard from "@/components/PriceBoard";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
+import { poolIxCreate, readMarket } from "@/lib/pool";
 import { remember } from "@/lib/mine";
 
 const RESOLVER = process.env.NEXT_PUBLIC_RESOLVER_ADDRESS || "";
@@ -22,6 +23,9 @@ export default function Create() {
   const { wallets } = useWallets();
   const { signAndSendTransaction } = useSignAndSendTransaction();
   const sw = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0];
+  const [mode, setMode] = useState("duel");
+  const [minP, setMinP] = useState("3");
+  const [maxP, setMaxP] = useState("10");
   const [asset, setAsset] = useState("SOL");
   const [dir, setDir] = useState("above");
   const [target, setTarget] = useState("");
@@ -39,6 +43,7 @@ export default function Create() {
   const [bal, setBal] = useState<number | null>(null);
   const [done, setDone] = useState<any>(null);
   const [copied, setCopied] = useState(false);
+  const group = mode === "group";
 
   useEffect(() => {
     const a = new URLSearchParams(window.location.search).get("asset");
@@ -64,31 +69,36 @@ export default function Create() {
     if (!sw) return setErr("Wallet is still being created. Wait a few seconds.");
     if (!RESOLVER) return setErr("The resolver is not configured.");
     if (!price) return setErr("The price feed is unavailable right now. Try again in a minute.");
-    const st = Number(stake), tp = Number(target);
+    const st = Number(stake), tp = Number(target), mn = Number(minP), mx = Number(maxP);
     if (!(tp > 0)) return setErr("Enter a target price.");
     if (!(st >= 0.01 && st <= 5)) return setErr("Stake must be between 0.01 and 5 SOL.");
-    if (bal !== null && st > bal - 0.01) return setErr("Not enough SOL. You have " + bal.toFixed(3) + " SOL (a little is kept for fees).");
+    if (bal !== null && st > bal - 0.02) return setErr("Not enough SOL. You have " + bal.toFixed(3) + " SOL (a little is kept for fees).");
+    if (group) {
+      if (!(Number.isInteger(mn) && mn >= 2 && mn <= 100)) return setErr("Minimum players must be a whole number from 2 to 100.");
+      if (!(Number.isInteger(mx) && (mx === 0 || (mx >= mn && mx <= 200)))) return setErr("Maximum must be 0 (no limit) or at least the minimum.");
+    }
     setBusy(true);
     try {
       const id = BigInt(Date.now()) * BigInt(1000) + BigInt(Math.floor(Math.random() * 1000));
       const joinDeadline = Math.floor(Date.now() / 1000) + Number(joinM) * 60;
       const endAt = joinDeadline + Number(checkM) * 60;
       const resolutionDeadline = endAt + 1440 * 60;
+      const params = { creator: sw.address, id, stake: BigInt(Math.round(st * 1e9)), creatorYes: side === "YES", joinDeadline, resolutionDeadline, resolver: RESOLVER };
       setStep("Confirm in your wallet…");
-      const ix = await ixCreate({ creator: sw.address, id, stake: BigInt(Math.round(st * 1e9)), creatorYes: side === "YES", joinDeadline, resolutionDeadline, resolver: RESOLVER });
+      const ix = group ? await poolIxCreate({ ...params, minPlayers: mn, maxPlayers: mx }) : await ixCreate(params);
       const transaction = await buildTx(sw.address, [ix]);
       const res = await signAndSendTransaction({ transaction, wallet: sw, chain: "solana:devnet" });
       const sig = getBase58Decoder().decode(res.signature);
       setStep("Waiting for Solana to confirm…");
       let ok = false;
-      for (let i = 0; i < 12 && !ok; i++) { await sleep(2000); ok = !!(await readDuel(sw.address, id.toString()).catch(() => null)); }
+      for (let i = 0; i < 12 && !ok; i++) { await sleep(2000); ok = !!(await (group ? readMarket : readDuel)(sw.address, id.toString()).catch(() => null)); }
       if (!ok) throw new Error("Sent but not confirmed yet. Check the transaction: " + sig);
       setStep("Saving…");
-      const r = await fetch("/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: sw.address, escrowId: id.toString(), signature: sig, asset, direction: dir, targetPrice: tp, endAt, isPublic }) });
+      const r = await fetch(group ? "/api/pools" : "/api/duels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: sw.address, escrowId: id.toString(), signature: sig, asset, direction: dir, targetPrice: tp, endAt, isPublic }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Failed");
-      remember(j.id);
-      setDone({ id: j.id, q: j.question, side, st, isPublic });
+      if (!group) remember(j.id);
+      setDone({ id: j.id, q: j.question, side, st, isPublic, group, path: (group ? "/p/" : "/d/") + j.id });
     } catch (e) {
       setErr(String(e?.message || e).slice(0, 240));
     }
@@ -103,7 +113,7 @@ export default function Create() {
   if (ready && !authenticated) return shell(<div className="empty"><p className="muted">Sign in to create a prediction.</p><button className="btn btn-lime" onClick={login}>Sign in</button></div>);
 
   if (done) {
-    const link = window.location.origin + "/d/" + done.id;
+    const link = window.location.origin + done.path;
     const text = `I predict ${done.side}: "${done.q}" Think I'm wrong? Take the other side on BeaconApp.`;
     const e = encodeURIComponent;
     return shell(<>
@@ -111,8 +121,8 @@ export default function Create() {
         <div className="okpop" style={{ width: 76, height: 76, borderRadius: 99, background: "rgba(221,243,63,.14)", border: "2px solid #DDF33F", color: "#DDF33F", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
         </div>
-        <h2 style={{ margin: "14px 0 4px" }}>Prediction created</h2>
-        <p className="muted" style={{ margin: 0 }}>Your stake is locked on Solana Devnet. Now challenge a friend.</p>
+        <h2 style={{ margin: "14px 0 4px" }}>{done.group ? "Group prediction created" : "Prediction created"}</h2>
+        <p className="muted" style={{ margin: 0 }}>Your stake is locked on Solana Devnet. Now invite {done.group ? "players" : "a friend"}.</p>
       </div>
       <div className="pcard">
         <b style={{ fontSize: 18 }}>{done.q}</b>
@@ -120,6 +130,7 @@ export default function Create() {
           <span className="chip c-live">You: {done.side}</span>
           <span className="chip c-dev">{done.st} SOL locked</span>
           <span className="chip c-plan">{done.isPublic ? "Public" : "Unlisted"}</span>
+          {done.group && <span className="chip c-plan">Group</span>}
         </div>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>The result is decided automatically from the Pyth price at the end time.{!done.isPublic ? " Unlisted: only people with your link can open it." : ""}</p>
       </div>
@@ -130,7 +141,7 @@ export default function Create() {
         <a className="act" target="_blank" href={"https://t.me/share/url?url=" + e(link) + "&text=" + e(text)}>Telegram</a>
         <button className="act" onClick={() => { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : "Copy link"}</button>
       </div>
-      <Link className="btn btn-lime" style={{ display: "block", textAlign: "center", marginTop: 16 }} href={"/d/" + done.id}>View prediction</Link>
+      <Link className="btn btn-lime" style={{ display: "block", textAlign: "center", marginTop: 16 }} href={done.path}>View prediction</Link>
     </>);
   }
 
@@ -139,15 +150,17 @@ export default function Create() {
 
   return shell(<>
     <h2 style={{ margin: "0 0 4px" }}>Create a prediction</h2>
-    <p className="muted" style={{ margin: "0 0 16px" }}>Pick a price call, lock your stake, challenge a friend.</p>
+    <p className="muted" style={{ margin: "0 0 14px" }}>Pick a price call, lock your stake, bring people in.</p>
+    <div className="seg" style={{ marginBottom: 6 }}>
+      <button className={!group ? "on" : ""} onClick={() => setMode("duel")}>Head-to-head</button>
+      <button className={group ? "on" : ""} onClick={() => setMode("group")}>Group</button>
+    </div>
+    <p className="muted" style={{ fontSize: 13, margin: "0 0 14px" }}>{group ? "Many players, one pool. Everyone stakes the same amount on YES or NO and the winners split the pool equally." : "You against one opponent. The winner takes both stakes."}</p>
     {note && <p style={{ color: "#DDF33F", fontSize: 14 }}>{note}</p>}
     <div style={{ display: "grid", gap: 14 }}>
       <div className="pcard">
         <h4>1 · Your prediction</h4>
-        <div className="seg">{ASSETS.map((a) => <button key={a} className={asset === a ? "on" : ""} onClick={() => setAsset(a)}>{a}</button>)}</div>
-        <div className="muted" style={{ fontSize: 13 }}>
-          <PriceBoard active={asset} onPick={setAsset} />
-        </div>
+        <PriceBoard active={asset} onPick={setAsset} />
         {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>Price feed unavailable: {perr}. Try again in a minute.</p>}
         <div className="seg">
           <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>
@@ -177,8 +190,19 @@ export default function Create() {
         </div>
       </div>
 
+      {group && (
+        <div className="pcard">
+          <h4>3 · Players</h4>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Minimum</div><input style={field} inputMode="numeric" value={minP} onChange={(e) => setMinP(e.target.value)} /></div>
+            <div><div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Maximum (0 = no limit)</div><input style={field} inputMode="numeric" value={maxP} onChange={(e) => setMaxP(e.target.value)} /></div>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>If fewer than the minimum join, or everyone picks the same side, everyone gets a full refund. Joining closes when the maximum is reached.</p>
+        </div>
+      )}
+
       <div className="pcard">
-        <h4>3 · Who can see it</h4>
+        <h4>{group ? "4" : "3"} · Who can see it</h4>
         <div className="seg">
           <button className={isPublic ? "on" : ""} onClick={() => setIsPublic(true)}>Public</button>
           <button className={!isPublic ? "on" : ""} onClick={() => setIsPublic(false)}>Unlisted</button>
@@ -189,7 +213,7 @@ export default function Create() {
       <details className="pcard">
         <summary style={{ fontWeight: 700 }}>Timing</summary>
         <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
-          <div className="muted" style={{ fontSize: 13 }}>Friends can join for</div>
+          <div className="muted" style={{ fontSize: 13 }}>Players can join for</div>
           <select style={field} value={joinM} onChange={(e) => setJoinM(e.target.value)}>
             <option value="5">5 minutes (demo)</option>
             <option value="60">1 hour</option>
@@ -208,8 +232,8 @@ export default function Create() {
 
       <div className="pcard">
         <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>You lock now</span><b>{stakeNum} SOL</b></div>
-        <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>Winner takes</span><b>{(stakeNum * 2).toFixed(2)} SOL</b></div>
-        <p className="muted" style={{ margin: 0, fontSize: 12 }}>The result is decided automatically from the Pyth price at the end time. If nobody joins, you can claim a full refund. If no result is recorded within 24 hours of the end time, both sides can reclaim their stake.</p>
+        <div className="sig" style={{ borderBottom: 0, padding: 0 }}><span>{group ? "Winners split" : "Winner takes"}</span><b>{group ? "the whole pool" : (stakeNum * 2).toFixed(2) + " SOL"}</b></div>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>The result is decided automatically from the Pyth price at the end time. If no result is recorded within 24 hours of the end time, everyone can reclaim their stake.</p>
       </div>
 
       {step && <p style={{ color: "#DDF33F", margin: 0 }}>{step}</p>}
