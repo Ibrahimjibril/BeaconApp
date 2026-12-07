@@ -4,10 +4,12 @@ export const FEEDS: Record<string, string> = {
   ETH: "ff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace",
 };
 
-function base() { return process.env.PYTH_BASE_URL || "https://hermes.pyth.network"; }
+function base() { return (process.env.PYTH_BASE_URL || "https://hermes.pyth.network").trim().replace(/\/+$/, ""); }
 function hdr(): Record<string, string> {
-  const k = process.env.PYTH_API_KEY;
-  return k ? { Authorization: "Bearer " + k } : {};
+  const k = (process.env.PYTH_API_KEY || "").trim().replace(/^Bearer\s+/i, "");
+  if (!k) return {};
+  if (/\s/.test(k)) throw new Error("PYTH_API_KEY must contain only the key, not a command");
+  return { Authorization: "Bearer " + k };
 }
 
 function pick(j: any, id: string) {
