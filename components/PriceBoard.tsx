@@ -40,7 +40,7 @@ export default function PriceBoard({ active, onPick }: { active?: string; onPick
           const ch = x?.ch;
           const cls = typeof ch !== "number" ? "flat" : ch > 0 ? "up" : ch < 0 ? "dn" : "flat";
           return (
-            <button key={a} className={"pc " + (active === a ? "act" : "")} onClick={() => onPick && onPick(a)}>
+            <button key={a} className={"pc " + (active === a ? "sel" : "")} onClick={() => onPick && onPick(a)}>
               <div className="sym">{a}</div>
               <div className="px">{!x ? "…" : x.error ? "n/a" : fmtP(x.price)}</div>
               <span className={"ch " + cls}>{typeof ch === "number" ? (ch > 0 ? "▲ +" : ch < 0 ? "▼ " : "") + ch.toFixed(2) + "%" : "—"}</span>

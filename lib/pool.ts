@@ -87,3 +87,27 @@ export async function poolIxRefund(user, creator, id) {
   const part = await partPda(market, user);
   return ixBase("claim_refund", [[user, 3], [market, 1], [part, 1]]);
 }
+
+export function decodeMarket(d) {
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const dec = getAddressDecoder();
+  let o = 8;
+  const pk = () => { const a = dec.decode(d.slice(o, o + 32)); o += 32; return a; };
+  const creator = pk(), resolver = pk();
+  const id = dv.getBigUint64(o, true); o += 8;
+  const stake = Number(dv.getBigUint64(o, true)); o += 8;
+  const min = dv.getUint16(o, true); o += 2;
+  const max = dv.getUint16(o, true); o += 2;
+  const joinDeadline = Number(dv.getBigInt64(o, true)); o += 8;
+  const resolutionDeadline = Number(dv.getBigInt64(o, true)); o += 8;
+  const status = d[o++];
+  const outcomeYes = d[o++] === 1;
+  const yes = dv.getUint16(o, true); o += 2;
+  const no = dv.getUint16(o, true); o += 2;
+  return { creator, resolver, id: id.toString(), stake, min, max, joinDeadline, resolutionDeadline, status, outcomeYes, yes, no };
+}
+
+export function decodePart(d) {
+  const dec = getAddressDecoder();
+  return { market: dec.decode(d.slice(8, 40)), user: dec.decode(d.slice(40, 72)), yes: d[72] === 1, claimed: d[73] === 1 };
+}

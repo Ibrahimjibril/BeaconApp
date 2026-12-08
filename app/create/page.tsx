@@ -162,10 +162,7 @@ export default function Create() {
       <div className="pcard">
         <h4>1 · Your prediction</h4>
         <PriceBoard active={asset} onPick={setAsset} />
-        <div style={{ display: "flex", gap: 8 }}>
-          <input style={{ ...field, flex: 1 }} value={custom} onChange={(e) => setCustom(e.target.value.toUpperCase())} placeholder="Other token, e.g. JUP, BONK, HYPE" />
-          <button className="mini" onClick={() => { if (/^[A-Z0-9]{1,12}$/.test(custom)) { setErr(""); setAsset(custom); } else setErr("Enter a token symbol like JUP."); }}>Use</button>
-        </div>
+        <Link href="/intelligence" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>Want another token? Find it in Research and tap Predict on this.</Link>
         {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>{perr}. If this token has no Pyth price feed, automatic results are not available for it.</p>}
         <div className="seg">
           <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>

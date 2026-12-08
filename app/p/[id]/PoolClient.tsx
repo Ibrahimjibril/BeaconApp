@@ -27,6 +27,8 @@ export default function PoolClient({ id }: { id: string }) {
   const [tx, setTx] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 10000); return () => clearInterval(t); }, []);
   const now = Math.floor(Date.now() / 1000);
 
   const loadChain = useCallback(async (row: any) => {

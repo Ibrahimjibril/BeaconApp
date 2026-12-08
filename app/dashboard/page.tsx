@@ -135,9 +135,9 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <PriceBoard />
-
             <WalletExtras address={address} duels={duels} onSummary={(s) => setNeeds(s.win > 0 || s.refund > 0)} />
+
+            <PriceBoard />
 
             <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <Link href="/create" className="btn btn-lime" style={{ textAlign: "center" }}>Create prediction</Link>
