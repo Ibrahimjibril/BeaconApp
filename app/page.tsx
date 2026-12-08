@@ -38,8 +38,6 @@ const features = [
   ["Automatic price results", "Predictions on SOL, BTC, ETH and any token with a Pyth price feed are decided from the price at the end time. No one decides by hand.", D.scale, S],
   ["Win record", "Your wins, losses and win rate are counted from duels settled on Solana.", D.trophy, S],
   ["Group predictions", "Pools with many players, a minimum and a maximum, where the winners split the pool equally.", D.link, S],
-  ["On-chain oracle verification", "Prices checked directly by the escrow program instead of by our resolver.", D.chart, "Soon"],
-  ["Invite-only access", "Predictions restricted to the people you invite.", D.lock, "Soon"],
 ];
 
 const trust = [
@@ -57,7 +55,7 @@ const faq = [
   ["How do escrow and refunds work?", "Both stakes are locked in a program-controlled account on Solana Devnet. If nobody joins before the deadline, the creator can claim a full refund. If no result is recorded in time, both sides can reclaim their stake. The winner claims the pot after the result is recorded automatically from the Pyth price."],
   ["Which tokens can I use?", "SOL today. USDC and USDT support is coming soon."],
   ["Can I make group predictions?", "Yes. Choose Group when you create a prediction, set a minimum and a maximum number of players, and everyone stakes the same amount on YES or NO. If the minimum is not reached, or everyone picks the same side, everyone can claim a full refund."],
-  ["Which tokens can I predict on?", "Any token that has a Pyth price feed, including SOL, BTC and ETH. Results are decided automatically from the price at the end time. Invite-only predictions and on-chain oracle verification are coming soon."],
+  ["Which tokens can I predict on?", "Any token that has a Pyth price feed, including SOL, BTC and ETH. Results are decided automatically from the price at the end time."],
   ["Where does the research data come from?", "Smart Money flow data comes from the Nansen API and is fetched on the server. Signals are derived only from that data and are not financial advice."],
   ["What is Devnet?", "A public Solana test network used to try apps safely before real funds are involved."],
 ];
