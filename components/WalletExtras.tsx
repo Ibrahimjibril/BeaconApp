@@ -1,6 +1,6 @@
 // @ts-nocheck
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { getBase58Decoder } from "@solana/kit";
 import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
@@ -18,6 +18,7 @@ export default function WalletExtras({ address, onSummary }) {
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [tx, setTx] = useState("");
+  const tried = useRef(new Set<string>());
 
   const load = useCallback(async () => {
     if (!address) return;
@@ -25,6 +26,11 @@ export default function WalletExtras({ address, onSummary }) {
       const j = await (await fetch("/api/claims?wallet=" + address, { cache: "no-store" })).json();
       if (j.error) throw new Error(j.error);
       setD(j); setErr("");
+      const todo = (j.due || []).filter((x) => !tried.current.has(x.kind + x.id)).slice(0, 3);
+      if (todo.length) {
+        todo.forEach((x) => tried.current.add(x.kind + x.id));
+        Promise.all(todo.map((x) => fetch("/api/" + (x.kind === "pool" ? "pools" : "duels") + "/" + x.id + "/resolve", { method: "POST" }).catch(() => {}))).then(() => setTimeout(load, 4000));
+      }
       if (onSummary) onSummary({ win: j.winnings, refund: j.refunds });
     } catch (e: any) { setErr(String(e.message || "Could not load claims")); }
   }, [address]);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/supabase";
 import { readMarket } from "@/lib/pool";
-import { feedFor } from "@/lib/pyth";
+import { feedFor, latestPrice } from "@/lib/pyth";
 
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 6 });
@@ -30,6 +30,8 @@ export async function POST(req: Request) {
   if (endAt <= m.joinDeadline || m.resolutionDeadline < endAt + 3600) return NextResponse.json({ error: "Invalid timing." }, { status: 400 });
 
   const question = `Will ${asset} be ${dir} $${fmt(target)} at ${new Date(endAt * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC?`;
+  let start: number | null = null;
+  try { start = (await latestPrice(asset)).price; } catch {}
   try {
     const { data, error } = await getDb().from("pools").insert({
       question, creator_wallet: wallet, creator_side: m.yes > 0 ? "YES" : "NO", stake_lamports: m.stake,
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
       join_deadline: new Date(m.joinDeadline * 1000).toISOString(),
       resolution_deadline: new Date(m.resolutionDeadline * 1000).toISOString(),
       end_at: new Date(endAt * 1000).toISOString(),
-      asset, direction: dir, target_price: target, escrow_id: escrowId, pda: m.pda,
+      asset, direction: dir, target_price: target, start_price: start, escrow_id: escrowId, pda: m.pda,
       create_sig: String(b.signature ?? ""), is_public: b.isPublic !== false,
     }).select("id").single();
     if (error) throw error;

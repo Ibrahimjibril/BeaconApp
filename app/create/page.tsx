@@ -114,7 +114,7 @@ export default function Create() {
   if (ready && !authenticated) return shell(<div className="empty"><p className="muted">Sign in to create a prediction.</p><button className="btn btn-lime" onClick={login}>Sign in</button></div>);
 
   if (done) {
-    const link = window.location.origin + done.path;
+    const link = window.location.origin + "/s" + done.path;
     const text = `I predict ${done.side}: "${done.q}" Think I'm wrong? Take the other side on BeaconApp.`;
     const e = encodeURIComponent;
     return shell(<>
@@ -217,6 +217,7 @@ export default function Create() {
         <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
           <div className="muted" style={{ fontSize: 13 }}>Players can join for</div>
           <select style={field} value={joinM} onChange={(e) => setJoinM(e.target.value)}>
+            <option value="2">2 minutes (demo)</option>
             <option value="5">5 minutes (demo)</option>
             <option value="60">1 hour</option>
             <option value="360">6 hours</option>
@@ -224,6 +225,7 @@ export default function Create() {
           </select>
           <div className="muted" style={{ fontSize: 13 }}>Price is checked after joining closes</div>
           <select style={field} value={checkM} onChange={(e) => setCheckM(e.target.value)}>
+            <option value="3">3 minutes (demo)</option>
             <option value="10">10 minutes (demo)</option>
             <option value="60">1 hour</option>
             <option value="1440">1 day</option>

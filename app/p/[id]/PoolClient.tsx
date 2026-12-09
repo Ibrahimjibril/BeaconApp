@@ -7,6 +7,7 @@ import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/sola
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import Countdown from "@/components/Countdown";
 import { buildTx, explorerAddr, explorerTx } from "@/lib/escrow";
 import { readMarket, readPart, poolIxJoin, poolIxClaim, poolIxRefund } from "@/lib/pool";
 
@@ -82,10 +83,10 @@ export default function PoolClient({ id }: { id: string }) {
 
   useEffect(() => {
     if (p && m && m.status === 0 && valid && now >= endTs + 15 && now <= m.resolutionDeadline) checkResult();
-  }, [p?.id, m?.status]);
+  }, [p?.id, m?.status, now >= endTs + 15]);
 
   const label = !m ? "…" : m.status === 1 ? "Resolved" : now <= m.joinDeadline ? "Open" : valid ? "Waiting for result" : "Refunds open";
-  const link = typeof window !== "undefined" ? window.location.href : "";
+  const link = typeof window !== "undefined" ? window.location.origin + "/s/p/" + id : "";
   const text = p ? `Group prediction: "${p.question}" Join and pick your side on BeaconApp.` : "";
   function copy() { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }
 
@@ -131,7 +132,7 @@ export default function PoolClient({ id }: { id: string }) {
               {m && m.status === 0 && !canJoin && now <= m.joinDeadline && pt === null && !!me && m.max !== 0 && total >= m.max && <p className="muted" style={{ margin: 0 }}>This pool is full.</p>}
               {canClaim && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => poolIxClaim(me, m.creator, m.id), "Claim")}>Claim {sol(payout)} SOL</button>}
               {refundOk && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => poolIxRefund(me, m.creator, m.id), "Refund")}>Claim refund</button>}
-              {m && m.status === 0 && valid && now >= endTs + 15 && <button className="btn btn-ghost" onClick={checkResult}>Check result now</button>}
+              {m && m.status === 0 && valid && now > m.joinDeadline && (now < endTs + 15 ? <div className="card"><b>Result in <Countdown to={endTs + 15} /></b><div className="muted" style={{ fontSize: 13 }}>The winner can claim right after the result is recorded, usually within a minute of this time.</div></div> : <button className="btn btn-ghost" onClick={checkResult}>Check result now</button>)}
               {rmsg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{rmsg}</p>}
               {msg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{msg}</p>}
               {tx && <a href={explorerTx(tx)} target="_blank" style={{ color: "#DDF33F" }}>View transaction on explorer</a>}

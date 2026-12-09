@@ -7,6 +7,7 @@ import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/sola
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import Countdown from "@/components/Countdown";
 import { remember } from "@/lib/mine";
 import { readDuel, buildTx, ixJoin, ixCancel, ixResolve, ixClaimWinnings, ixClaimRefund, explorerAddr, explorerTx } from "@/lib/escrow";
 
@@ -56,7 +57,7 @@ export default function DuelClient({ id }: { id: string }) {
   useEffect(() => {
     const t = Math.floor(Date.now() / 1000);
     if (d?.asset && c && c.status === 1 && t >= Math.floor(new Date(d.end_at).getTime() / 1000) + 15 && t <= c.resolutionDeadline) checkResult();
-  }, [d?.id, c?.status]);
+  }, [d?.id, c?.status, now >= Math.floor(new Date(d?.end_at || 0).getTime() / 1000) + 15]);
 
   async function run(makeIx: () => Promise<any>, label: string) {
     if (!sw) return setMsg("Wallet is still loading.");
@@ -89,7 +90,7 @@ export default function DuelClient({ id }: { id: string }) {
 
   useEffect(() => { if (c && me && (c.creator === me || c.opponent === me)) remember(id); }, [c, me, id]);
 
-  const link = typeof window !== "undefined" ? window.location.href : "";
+  const link = typeof window !== "undefined" ? window.location.origin + "/s/d/" + id : "";
   const text = d ? `I predict ${d.creator_side}: "${d.question}" Think I'm wrong? Challenge me on BeaconApp.` : "";
   const other = d?.creator_side === "YES" ? "NO" : "YES";
   function copy() { navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }
@@ -109,7 +110,7 @@ export default function DuelClient({ id }: { id: string }) {
               {c && <p style={{ margin: "8px 0 0" }}>Pot: <b>{sol(c.stake * (c.hasOpponent ? 2 : 1))} SOL</b></p>}
               <p className="muted" style={{ fontSize: 14 }}>
                 Joining closes: {new Date(d.join_deadline).toLocaleString()}<br />
-                {d.asset ? "Result recorded by: " : "Result due by: "}{new Date(d.resolution_deadline).toLocaleString()}<br />
+                {d.asset ? "Refunds open if no result by: " : "Result due by: "}{new Date(d.resolution_deadline).toLocaleString()}<br />
                 {d.asset ? <>Price checked at: {new Date(d.end_at).toLocaleString()} (Pyth)</> : <>Resolver: {short(d.resolver_wallet)}</>}
               </p>
               {c ? (
@@ -134,7 +135,7 @@ export default function DuelClient({ id }: { id: string }) {
               {canClaim && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimWinnings(me, c.creator, c.id), "Claim")}>Claim winnings</button>}
               {refundOk && <button className="btn btn-lime" disabled={busy} onClick={() => run(() => ixClaimRefund(me, c.creator, c.id), "Refund")}>Claim refund</button>}
               {canCancel && <button className="btn btn-ghost" disabled={busy} onClick={() => run(() => ixCancel(c.creator, c.id), "Cancel")}>Cancel duel</button>}
-              {d.asset && c && c.status === 1 && <button className="btn btn-ghost" onClick={checkResult}>Check result now</button>}
+              {d.asset && c && c.status === 1 && (now < Math.floor(new Date(d.end_at).getTime() / 1000) + 15 ? <div className="card"><b>Result in <Countdown to={Math.floor(new Date(d.end_at).getTime() / 1000) + 15} /></b><div className="muted" style={{ fontSize: 13 }}>The winner can claim right after the result is recorded, usually within a minute of this time.</div></div> : <button className="btn btn-ghost" onClick={checkResult}>Check result now</button>)}
               {rmsg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{rmsg}</p>}
               {msg && <p style={{ margin: 0, color: "#DDF33F", wordBreak: "break-word" }}>{msg}</p>}
               {tx && <a href={explorerTx(tx)} target="_blank" style={{ color: "#DDF33F" }}>View transaction on explorer</a>}
