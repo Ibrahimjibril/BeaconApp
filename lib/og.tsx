@@ -21,7 +21,6 @@ export function ogCard(o: { label: string; title: string; stats: Stat[]; cta: st
               <span style={{ color: "#DDF33F" }}>App</span>
             </div>
           </div>
-          <div style={{ display: "flex", padding: "10px 22px", borderRadius: 99, background: "#650F25", fontSize: 24 }}>Solana Devnet</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", color: "#DDF33F", fontSize: 26, letterSpacing: 4, textTransform: "uppercase", marginBottom: 18 }}>{o.label}</div>
