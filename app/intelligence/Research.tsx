@@ -5,6 +5,7 @@ import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
 import Alerts from "@/components/Alerts";
+import { SUPPORTED } from "@/lib/assets";
 
 const compact = (n) => { const a = Math.abs(n); return a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0); };
 const signed = (n) => (typeof n !== "number" ? "n/a" : (n < 0 ? "-" : "+") + "$" + compact(n));
@@ -108,7 +109,7 @@ export default function Research() {
           <div className="empty">
             <h3 style={{ margin: "0 0 4px" }}>No Smart Money data for “{term}”</h3>
             <p className="muted">It may be too new, or Nansen may not track it. You can still predict on it if it has a price feed.</p>
-            <Link className="btn btn-lime" href={"/create?asset=" + encodeURIComponent(term.toUpperCase())}>Predict on {term.toUpperCase()}</Link>
+            {SUPPORTED.some((x) => x.s === term.toUpperCase()) ? <Link className="btn btn-lime" href={"/create?asset=" + encodeURIComponent(term.toUpperCase())}>Predict on {term.toUpperCase()}</Link> : <p className="muted" style={{ fontSize: 13 }}>Automatic price results are not available for this token yet.</p>}
           </div>
         )}
         {!searching && !loading && !err && shown.length === 0 && <div className="empty"><p className="muted">Nothing to show.</p></div>}
@@ -184,7 +185,7 @@ export default function Research() {
           </div>
           <div className="fs-bar">
             <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setSel(null)}>Back</button>
-            <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?asset=" + encodeURIComponent(sym)}>Predict on this</Link>
+            {SUPPORTED.some((x) => x.s === sym) ? <Link className="btn btn-lime" style={{ flex: 2, textAlign: "center" }} href={"/create?asset=" + encodeURIComponent(sym)}>Predict on this</Link> : <button className="btn btn-ghost" style={{ flex: 2 }} disabled>No automatic price results yet</button>}
           </div>
         </div>
       )}

@@ -7,6 +7,7 @@ import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/sola
 import { getBase58Decoder } from "@solana/kit";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import { SUPPORTED } from "@/lib/assets";
 import PriceBoard from "@/components/PriceBoard";
 import { buildTx, ixCreate, readDuel } from "@/lib/escrow";
 import { poolIxCreate, readMarket } from "@/lib/pool";
@@ -48,7 +49,7 @@ export default function Create() {
 
   useEffect(() => {
     const a = new URLSearchParams(window.location.search).get("asset");
-    if (a && /^[A-Za-z0-9]{1,12}$/.test(a)) setAsset(a.toUpperCase());
+    if (a) { const u = a.toUpperCase(); if (SUPPORTED.some((x) => x.s === u)) setAsset(u); else setNote("Automatic price results are not available for " + u + " yet. Pick a supported token."); }
     
   }, []);
 
@@ -162,7 +163,7 @@ export default function Create() {
       <div className="pcard">
         <h4>1 · Your prediction</h4>
         <PriceBoard active={asset} onPick={setAsset} />
-        <Link href="/markets" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>Want another token? Browse all tokens.</Link>
+        <Link href="/markets" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>Want another token? Browse all supported tokens.</Link>
         {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>{perr}. If this token has no Pyth price feed, automatic results are not available for it.</p>}
         <div className="seg">
           <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>

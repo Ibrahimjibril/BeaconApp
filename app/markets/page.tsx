@@ -1,25 +1,17 @@
 // @ts-nocheck
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import Loader from "@/components/Loader";
+import { SUPPORTED } from "@/lib/assets";
 
-const POP = ["SOL", "BTC", "ETH", "BNB", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI", "JUP", "BONK", "WIF", "HYPE", "TON", "TRX", "DOT", "NEAR", "APT", "ARB", "OP", "INJ", "PEPE", "SHIB", "LTC"];
 const fmtP = (p: number) => "$" + (p >= 1000 ? p.toLocaleString("en-US", { maximumFractionDigits: 0 }) : p >= 1 ? p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : p.toLocaleString("en-US", { maximumSignificantDigits: 4 }));
 
 export default function Markets() {
-  const [list, setList] = useState<any[] | null>(null);
-  const [partial, setPartial] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<any>(null);
   const [px, setPx] = useState<any>({ state: "idle" });
-
-  useEffect(() => {
-    fetch("/api/feeds").then((r) => r.json()).then((j) => { setList(j.items || []); setPartial(!!j.partial); }).catch(() => setList([]));
-    const t = new URLSearchParams(window.location.search).get("t");
-    if (t) setQ(t.toUpperCase());
-  }, []);
 
   async function open(it: any) {
     setSel(it);
@@ -40,11 +32,7 @@ export default function Markets() {
   }
 
   const term = q.trim().toUpperCase();
-  const all = list || [];
-  const shown = term
-    ? all.filter((x) => x.s.includes(term) || x.n.toUpperCase().includes(term))
-        .sort((a, b) => (b.s === term) - (a.s === term) || b.s.startsWith(term) - a.s.startsWith(term) || a.s.localeCompare(b.s)).slice(0, 60)
-    : POP.map((s) => all.find((x) => x.s === s)).filter(Boolean);
+  const shown = SUPPORTED.filter((x) => !term || x.s.includes(term) || x.n.toUpperCase().includes(term));
   const cls = typeof px.ch !== "number" ? "flat" : px.ch > 0 ? "up" : px.ch < 0 ? "dn" : "flat";
 
   return (
@@ -52,19 +40,16 @@ export default function Markets() {
       <main className="wrap section">
         <Link href="/explore" className="muted" style={{ fontSize: 14 }}>← Explore</Link>
         <h2 style={{ margin: "8px 0 4px" }}>Markets</h2>
-        <p className="muted" style={{ margin: "0 0 12px" }}>Every token with a Pyth price feed{list && !partial ? " (" + all.length + " tokens)" : ""}. Tap one to see its price and predict on it.</p>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a token (e.g. JUP, PEPE, Solana)" style={{ width: "100%", margin: "0 0 12px", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 }} />
-        {partial && <p style={{ color: "#DDF33F", fontSize: 13 }}>The full token list is unavailable right now. Showing the main tokens.</p>}
-        {list === null && <Loader />}
-        {list && !term && <div className="muted" style={{ fontSize: 13, margin: "0 0 4px" }}>Popular</div>}
-        {list && term && shown.length === 0 && <div className="empty"><p className="muted">No token found for “{q.trim()}”.</p></div>}
+        <p className="muted" style={{ margin: "0 0 12px" }}>The {SUPPORTED.length} crypto assets you can predict on. Results are decided automatically from the Pyth price. Tap one to see its price.</p>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search (e.g. SUI, Solana)" style={{ width: "100%", margin: "0 0 12px", padding: 14, borderRadius: 14, border: "1px solid var(--line)", background: "var(--card)", color: "var(--cream)", fontSize: 16 }} />
+        {shown.length === 0 && <div className="empty"><p className="muted">No supported token matches “{q.trim()}”.</p></div>}
         {shown.map((x: any) => (
           <div className="item" key={x.s} onClick={() => open(x)} style={{ cursor: "pointer" }}>
             <div><b>{x.s}</b><span className="muted" style={{ fontSize: 13 }}>{x.n}</span></div>
             <span style={{ color: "#DDF33F", fontWeight: 700, fontSize: 14 }}>View →</span>
           </div>
         ))}
-        <p className="muted" style={{ fontSize: 12, marginTop: 16 }}>Prices by Pyth Network. Not every token has Smart Money data in Research. Not financial advice.</p>
+        <p className="muted" style={{ fontSize: 12, marginTop: 16 }}>Prices by Pyth Network. Stocks, metals and currencies are not offered because their markets close. Not financial advice.</p>
       </main>
       <BottomNav active="Explore" />
 

@@ -29,7 +29,7 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 
 - **Sign in with email.** Privy creates an embedded Solana wallet. See your balance, send and receive SOL, and see every transaction on the Activity page.
 - **Research.** Smart Money alerts (accumulation, distribution, reversal), search any token Nansen lists, and a 14-day Smart Money holdings history for each token.
-- **Predict on a price.** SOL, BTC, ETH or any token with a Pyth price feed: "Will X be above $Y at time T?"
+- **Predict on a price.** 14 major crypto assets (SOL, BTC, ETH, BNB, XRP, DOGE, SUI, HYPE, PYTH, JITOSOL, STETH, WBTC, USDC, USDT): "Will X be above $Y at time T?"
 - **Head-to-head or Group.** Head-to-head: the winner takes both stakes. Group: the creator sets a minimum and a maximum number of players, everyone stakes the same amount on YES or NO, and the winners split the pool equally.
 - **Public or Unlisted.** Public predictions appear in Explore. Unlisted predictions are reachable only through their link.
 - **Share.** One tap to X, WhatsApp, Telegram or copy link, with a preview card.
@@ -56,7 +56,7 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 | Beacon Intelligence: alerts, token search, 14-day history (Nansen) | Live |
 | Head-to-head predictions with on-chain escrow | Live on Devnet |
 | Group predictions with minimum and maximum players | Live on Devnet |
-| Predictions on SOL, BTC, ETH and any token with a Pyth feed | Live |
+| Predictions on 14 major crypto assets with Pyth prices | Live |
 | Markets: browse all tokens with a Pyth feed | Live |
 | Automatic results from Pyth prices | Live |
 | Ready to claim: winnings and refunds | Live |
@@ -229,7 +229,7 @@ Row Level Security is on with no public policies. All reads and writes go throug
 - SOL only. USDC, USDT, invite-only predictions and mainnet are not available yet.
 - The programs are unaudited and upgradeable. Results are submitted by the BeaconApp resolver from Pyth prices. On-chain oracle verification is not available yet.
 - A result is recorded when someone opens the prediction after the end time. If it is not recorded within 24 hours, refunds open.
-- Predictions need a Pyth price feed for the token. Pyth price access needs an API key, so prices and new predictions stop if the key's plan ends.
+- Predictions cover the 14 crypto assets the Pyth API key can read. Stocks, metals and currencies are not offered because their markets close. Pyth price access needs an API key, so prices and new predictions stop if the key's plan ends.
 - Every account created by a prediction keeps a small rent deposit (about 0.002 SOL). Group players also pay rent for their entry account.
 - Nansen data is cached for up to 10 minutes and only covers tokens Nansen lists.
 - Beacon Pulse and the win record count head-to-head duels. Group pools appear in Explore and in Ready to claim.
