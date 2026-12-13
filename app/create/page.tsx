@@ -162,7 +162,7 @@ export default function Create() {
       <div className="pcard">
         <h4>1 · Your prediction</h4>
         <PriceBoard active={asset} onPick={setAsset} />
-        <Link href="/intelligence" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>Want another token? Find it in Research and tap Predict on this.</Link>
+        <Link href="/markets" className="muted" style={{ fontSize: 13, textDecoration: "underline" }}>Want another token? Browse all tokens.</Link>
         {perr && <p style={{ color: "#ff8a8a", margin: 0, fontSize: 14 }}>{perr}. If this token has no Pyth price feed, automatic results are not available for it.</p>}
         <div className="seg">
           <button className={dir === "above" ? "on" : ""} onClick={() => setDir("above")}>Above</button>

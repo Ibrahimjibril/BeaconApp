@@ -26,7 +26,11 @@ export default function Explore() {
   return (
     <div className="shell">
       <main className="wrap section">
-        <h2 style={{ margin: "0 0 4px" }}>Explore</h2>
+        <h2 style={{ margin: "0 0 10px" }}>Explore</h2>
+        <Link href="/markets" className="card" style={{ display: "block", margin: "0 0 16px" }}>
+          <b>Browse all tokens</b>
+          <div className="muted" style={{ fontSize: 13 }}>Prices for every token with a Pyth feed. Tap one to predict on it.</div>
+        </Link>
         <Pulse />
         <h3 style={{ margin: "0 0 4px" }}>Open predictions</h3>
         <p className="muted" style={{ margin: "0 0 12px" }}>Public predictions you can join.</p>

@@ -41,6 +41,7 @@ export default function Research() {
   const [sr, setSr] = useState({ state: "idle", rows: [], err: "" });
   const [sel, setSel] = useState(null);
   const [hist, setHist] = useState({ state: "idle", rows: [], err: "", cached: false });
+  useEffect(() => { const x = new URLSearchParams(window.location.search).get("q"); if (x) setQ(x); }, []);
 
   useEffect(() => {
     fetch("/api/nansen/netflow").then((r) => r.json()).then((j) => {

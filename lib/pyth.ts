@@ -54,3 +54,27 @@ export async function priceAt(asset: string, ts: number) {
   if (p.publishTime < ts || p.publishTime - ts > 120) throw new Error("No fresh price near the end time");
   return p;
 }
+
+let feedList: { t: number; data: { s: string; n: string }[] } | null = null;
+
+export async function listFeeds() {
+  if (feedList && Date.now() - feedList.t < 6 * 3600 * 1000) return feedList.data;
+  const list = await api("/v2/price_feeds?asset_type=crypto");
+  const best = new Map<string, { s: string; n: string; id: string; exact: boolean }>();
+  for (const x of Array.isArray(list) ? list : []) {
+    const a = x?.attributes;
+    if (!a || a.quote_currency !== "USD" || !String(a.symbol || "").startsWith("Crypto.")) continue;
+    const base = String(a.base || "").toUpperCase();
+    if (!/^[A-Z0-9]{1,12}$/.test(base) || !x.id) continue;
+    const exact = a.symbol === "Crypto." + base + "/USD";
+    const cur = best.get(base);
+    if (!cur || (exact && !cur.exact)) {
+      best.set(base, { s: base, n: String(a.description || base).replace(/\s*\/\s*US DOLLAR\s*$/i, ""), id: String(x.id).replace(/^0x/, ""), exact });
+    }
+  }
+  const data = [...best.values()].sort((p, q) => p.s.localeCompare(q.s));
+  data.forEach((d) => { if (!lookup.has(d.s)) lookup.set(d.s, d.id); });
+  const out = data.map((d) => ({ s: d.s, n: d.n }));
+  feedList = { t: Date.now(), data: out };
+  return out;
+}

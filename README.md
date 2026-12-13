@@ -35,6 +35,7 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 - **Share.** One tap to X, WhatsApp, Telegram or copy link, with a preview card.
 - **Claim.** A Ready to claim list on the Dashboard and Activity page shows your winnings and refunds, read directly from the programs on Solana.
 - **Explore and Beacon Pulse.** Open public predictions with live counts.
+- **Markets.** Browse every token with a Pyth price feed, see its price and 24h change, and start a prediction on it.
 - **Profile.** Your wins, losses and win rate from settled head-to-head duels.
 
 ## How a prediction works
@@ -56,6 +57,7 @@ BeaconApp runs on **Solana Devnet**, a test network. Test SOL has no monetary va
 | Head-to-head predictions with on-chain escrow | Live on Devnet |
 | Group predictions with minimum and maximum players | Live on Devnet |
 | Predictions on SOL, BTC, ETH and any token with a Pyth feed | Live |
+| Markets: browse all tokens with a Pyth feed | Live |
 | Automatic results from Pyth prices | Live |
 | Ready to claim: winnings and refunds | Live |
 | Public and unlisted predictions, Explore and Beacon Pulse | Live |
